@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borgo Sole</title>
+<meta name="claude:search" content="Borgo Sole é um jogo 3D isométrico low-poly para aprender italiano vivendo o dia a dia numa pequena cidade italiana numa ilha. O jogador anda pela praça, conversa com moradores no mercado, bar, farmácia, escritório e loja, responde em italiano, treina a pronúncia e ganha euros para comprar roupas e mobiliar a casa. Parece um life-sim aconchegante em miniatura, com níveis que tiram as dicas aos poucos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy, sunny small-town life sim; warm, playful, encouraging
+   IDEA: a toy Italian village on a little island, seen like a diorama on a table
+   PICTURE: the full-screen isometric low-poly town itself
+   COLOUR and TYPE: terracotta, ochre, olive and sea blue on cream cards; Fredoka throughout
+   LAYOUT: game fills the screen; HUD pills on top, conversation card docked at the bottom */
+:root{--ink:#2b2118;--mut:#7a6a5a;--paper:#fff8ec;--line:#ecdcbf;--terra:#c8553d;--ochre:#f2b544;--olive:#5d7f3a;--sea:#3fa7c4;--ok:#2f8a57;--no:#c23b3b;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#4fb3c9;font:16px/1.45 Fredoka,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:#fff;font-weight:500}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}
+[hidden]{display:none!important}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border-radius:999px;padding:0 16px;min-height:44px;box-shadow:0 3px 0 rgba(43,33,24,.18);font-weight:600;white-space:nowrap}
+.primary{background:var(--terra);color:#fff;box-shadow:0 3px 0 #8f3826;font-weight:600}
+.ghost{background:transparent;border:2px solid var(--line)}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.brand{background:var(--terra);color:#fff;border-radius:16px;padding:6px 14px 8px;box-shadow:0 3px 0 #8f3826;min-width:170px}
+.brand b{display:block;font-size:22px;line-height:1.1}
+.brand small{font-size:13px;opacity:.95}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.3);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ochre);width:0;transition:width .4s}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.money{background:var(--ochre)}
+.money.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.18)}}
+#bPl{display:none}
+#places{position:fixed;left:12px;top:96px;background:rgba(255,248,236,.95);border-radius:18px;padding:10px;width:240px;box-shadow:0 3px 0 rgba(43,33,24,.15)}
+#places h3{margin:2px 6px 6px;font-size:15px;color:var(--mut);font-weight:500}
+#places ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#places li button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;background:transparent;padding:4px 8px;min-height:40px;line-height:1.15}
+#places li button:hover{background:#fff}
+#places li small{display:block;color:var(--mut);font-size:13px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--ochre);box-shadow:0 0 0 3px #fbe6b5}.dot.done{background:var(--ok);box-shadow:0 0 0 3px #cfe9d8}
+#zoom{position:fixed;right:12px;bottom:12px;display:grid;gap:8px}
+#zoom button{width:48px;padding:0;font-size:22px;box-shadow:0 3px 0 rgba(43,33,24,.18);background:var(--paper)}
+#zoom #bVoice{font-size:13px}
+#hint{position:fixed;left:12px;bottom:12px;background:rgba(255,248,236,.85);border-radius:12px;padding:6px 12px;font-size:13px;color:var(--mut)}
+#act{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--paper);border-radius:20px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 0 rgba(43,33,24,.2);flex-wrap:wrap;justify-content:center;max-width:calc(100% - 140px)}
+#act b{font-size:17px}
+#act .primary,#act button{white-space:nowrap}
+#dlg{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(700px,calc(100% - 24px));background:var(--paper);border-radius:22px;box-shadow:0 6px 0 rgba(43,33,24,.2),0 20px 40px rgba(0,0,0,.25);padding:14px 18px 16px;max-height:calc(100% - 96px);overflow:auto}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.who b{background:var(--terra);color:#fff;border-radius:999px;padding:2px 12px;font-size:15px;font-weight:600}
+.who .lv{margin-left:auto;background:#fbe6b5;color:var(--ink);border-radius:999px;padding:2px 10px}
+.line{display:flex;gap:10px;align-items:flex-start;margin:10px 0 2px}
+.it{font-size:clamp(20px,3.2vw,26px);font-weight:600;line-height:1.25;margin:0;flex:1}
+.say{flex:none;background:#fbe6b5;min-height:40px;padding:0 12px;font-size:14px}
+.pt{color:var(--mut);margin:2px 0 0;font-style:italic}
+.ask{font-size:14px;color:var(--mut);margin:12px 0 6px}
+.opts{display:grid;gap:8px}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.ol{min-height:44px;align-self:stretch}
+.opt{text-align:left;background:#fff;border:2px solid var(--line);padding:10px 14px;font-size:17px;line-height:1.3}
+.opt small{display:block;color:var(--mut);font-size:14px;font-style:italic}
+.opt:hover:not(:disabled){border-color:var(--ochre)}
+.opt.ok{background:#e3f4e8;border-color:var(--ok);opacity:1}.opt.no{background:#fbe5e2;border-color:var(--no)}
+.free{display:flex;gap:8px;flex-wrap:wrap}
+.free input{flex:1 1 240px;min-height:48px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font-size:17px;background:#fff}
+.tip{border-radius:14px;padding:10px 12px;margin:10px 0 0;background:#fdf0d6}
+.tip.good{background:#e3f4e8}.tip.bad{background:#fbe5e2}
+.tip b{font-weight:600}
+.pron{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:10px 12px}
+.pron .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pron .w{display:inline-block;padding:1px 6px;border-radius:8px;margin:2px}
+.w.g{background:#cfe9d8}.w.r{background:#f6cfc9}
+.rec{background:var(--olive);color:#fff}
+.rec.on{background:var(--no);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;align-items:center}
+.foot .sp{margin-right:auto;font-size:14px;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(43,33,24,.38);display:grid;place-items:center;padding:12px}
+.card{background:var(--paper);border-radius:24px;width:min(780px,100%);max-height:100%;overflow:auto;padding:20px;box-shadow:0 10px 0 rgba(43,33,24,.18)}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.card h2{margin:0;font-size:28px;line-height:1.1}
+.sub{color:var(--mut);margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.item{background:#fff;border-radius:16px;padding:12px;border:2px solid #f0e2c8;display:grid;gap:4px;align-content:start}
+.item .top{display:flex;gap:10px;align-items:center}
+.item b{font-weight:600;line-height:1.2}
+.item small{color:var(--mut);font-size:14px}
+.item .price{font-weight:600}
+.item.own{border-color:#cfe9d8}
+.sw{flex:none;width:40px;height:40px;border-radius:12px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.dz{display:grid;gap:6px}
+.dz div{display:flex;gap:8px;align-items:center;background:#fff;border-radius:14px;padding:6px 6px 6px 12px}
+.dz p{margin:0;flex:1;line-height:1.25}.dz small{display:block;color:var(--mut)}
+.dz button{min-height:40px;padding:0 10px;font-size:14px;background:#fbe6b5}
+.intro{max-width:560px;text-align:left}
+.intro h1{font-size:52px;line-height:1.05;margin:0 0 6px;color:var(--terra)}
+.intro p{margin:0 0 12px}
+.pick{display:flex;gap:10px;margin:8px 0 16px;flex-wrap:wrap}
+.pick button{flex:1;border:3px solid var(--line);background:#fff;min-height:54px}
+.pick button.sel{border-color:var(--terra);background:#fdeee9}
+.levels{display:grid;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+.levels li{background:#fff;border-radius:12px;padding:8px 12px;font-size:15px}
+.levels b{color:var(--terra)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.small{font-size:14px;color:var(--mut);margin-top:14px!important}
+#micAlert{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:50;width:min(520px,calc(100% - 24px));background:#fff;border:3px solid var(--terra);border-radius:20px;padding:16px;box-shadow:0 8px 0 rgba(43,33,24,.25);display:grid;gap:10px}#micAlert p{margin:0;font-weight:500}
+#toast{position:fixed;left:50%;top:22%;max-width:min(560px,calc(100% - 24px));text-align:center;transform:translate(-50%,0);background:var(--ochre);color:var(--ink);font-weight:700;font-size:26px;border-radius:999px;padding:8px 22px;box-shadow:0 4px 0 #b9821c;pointer-events:none;opacity:0;transition:opacity .25s,transform .6s}
+#toast.show{opacity:1;transform:translate(-50%,-18px)}
+#toast.info{background:var(--paper);font-size:17px;border-radius:18px;box-shadow:0 4px 0 rgba(43,33,24,.2)}
+@media(max-width:760px){#places{display:none;top:auto;bottom:70px}#places.open{display:block}#bPl{display:inline-flex}#hint{display:none}.brand{min-width:0}.brand b{font-size:19px}#act{max-width:calc(100% - 80px);left:12px;transform:none;bottom:12px}}
+@media(max-width:420px){.pill{padding:0 12px}.intro h1{font-size:40px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Cidade 3D de Borgo Sole"></canvas>
+
+<header id="hud">
+  <div class="brand"><b>Borgo Sole</b><small id="lvl">Livello 1</small><div class="bar"><i id="xpb"></i></div></div>
+  <div class="stats">
+    <button id="bPl" class="pill">Luoghi</button>
+    <span class="pill money" id="mPill">€ <b id="money">0</b></span>
+    <button id="bDiz" class="pill">Dizionario · <b id="nw">0</b></button>
+  </div>
+</header>
+
+<aside id="places"><h3>Aonde ir hoje</h3><ul id="plist"></ul></aside>
+
+<div id="zoom"><button id="zIn" aria-label="Aproximar">+</button><button id="zOut" aria-label="Afastar">−</button><button id="bVoice" aria-label="Voz automática">Voce</button></div>
+<div id="hint">Clique no chão para andar · WASD/setas · E para falar</div>
+<div id="act" hidden><b id="aName"></b><span id="aBtns" class="row"></span></div>
+
+<section id="dlg" hidden aria-live="polite">
+  <div class="who"><b id="dWho"></b><span id="dRole"></span><span id="dStep"></span><span class="lv" id="dLv"></span></div>
+  <div class="line"><p class="it" id="dIt"></p><button class="say" id="dSay">Ascolta</button></div>
+  <p class="pt" id="dPt"></p>
+  <p class="ask" id="dAsk"></p>
+  <div class="opts" id="dOpts"></div>
+  <div class="free" id="dFree" hidden><input id="dIn" placeholder="Scrivi la tua risposta in italiano…" autocomplete="off"><button class="rec" id="dMic">Parla</button><button class="primary" id="dSend">Invia</button><button class="ghost" id="dHelp">Suggerimento</button></div>
+  <div class="tip" id="dTip" hidden></div>
+  <div class="pron" id="dPron" hidden>
+    <div class="row"><b>Pratica la pronuncia</b><button class="say" id="pSlow">Ascolta lento</button><button class="rec" id="pRec">Ripeti ad alta voce</button></div>
+    <div id="pOut" class="pt"></div>
+  </div>
+  <div class="foot"><span class="sp" id="dEarn"></span><button class="ghost" id="dTr">Tradução</button><button class="ghost" id="dQuit">Esci</button><button class="primary" id="dNext" hidden>Avanti</button></div>
+</section>
+
+<section id="shop" class="modal" hidden><div class="card">
+  <header><h2 id="shT"></h2><button class="ghost" id="shX">Chiudi</button></header>
+  <p class="sub" id="shSub"></p>
+  <div id="shList"></div>
+</div></section>
+
+<section id="intro" class="modal"><div class="card intro">
+  <h1>Borgo Sole</h1>
+  <p>Você acabou de se mudar para uma pequena cidade italiana à beira-mar. Converse com os moradores, responda em italiano, treine a pronúncia e ganhe euros para comprar roupas e mobiliar sua casa.</p>
+  <ul class="levels">
+    <li><b>Livello 1</b> · respostas com sugestões e tradução</li>
+    <li><b>Livello 2</b> · opções só em italiano, tradução se pedir</li>
+    <li><b>Livello 3</b> · você responde sozinho, escrevendo ou falando</li>
+  </ul>
+  <p><b>Chi sei?</b> <span class="pt">(Quem é você?)</span></p>
+  <div class="pick"><button data-g="o" class="sel">Un ragazzo</button><button data-g="a">Una ragazza</button></div>
+  <div class="row"><button id="go" class="primary">Inizia</button><button id="reset" class="ghost" hidden>Ricomincia da zero</button></div>
+  <p class="small">Clique ou toque no chão para andar (ou WASD e setas). Procure as pessoas com o losango dourado. Para treinar a fala, permita o microfone quando o navegador pedir.</p>
+</div></section>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='borgosole-v1';
+const fresh=()=>({v2:1,money:10,g:'o',xp:0,owned:{},wear:{},house:{},learned:{},done:{},tr:false,voice:true});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.wear?Object.assign(fresh(),s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const saved=load();
+let S=saved||fresh();
+if(!S.v2){S.voice=true;S.v2=1}
+const G=t=>t.replace(/\{o\}/g,S.g).replace(/\{il\}/g,S.g==='o'?'il':'la');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- livelli ---------- */
+const LV=[{n:1,at:0,name:'Principiante'},{n:2,at:12,name:'Elementare'},{n:3,at:30,name:'Intermedio'},{n:4,at:60,name:'Avanzato'}];
+const lvOf=xp=>LV.filter(l=>xp>=l.at).pop();
+
+/* ---------- contenuti ---------- */
+// o[0] è la risposta giusta. Con ask: domanda di comprensione (opzioni in PT). op = traduzioni delle opzioni.
+const SC={
+mercato:{who:'Rosa',role:'fruttivendola',pay:6,n:3,pool:[
+ {it:'Buongiorno! Cosa desidera?',pt:'Bom dia! O que deseja?',o:['Vorrei un chilo di mele, per favore.','Io sono un chilo di mele.','Buonanotte, sto bene.'],op:['Eu queria um quilo de maçãs, por favor.','Eu sou um quilo de maçãs.','Boa noite, estou bem.'],tip:'"Vorrei" (eu gostaria) é a forma educada de pedir algo.'},
+ {it:'Sono belle queste pesche. Vuole assaggiare?',pt:'Estes pêssegos estão lindos. Quer provar?',o:['Sì, grazie, molto volentieri!','No, ho già mangiato una sedia.','Sì, sono di Roma.'],op:['Sim, obrigado, com muito prazer!','Não, já comi uma cadeira.','Sim, sou de Roma.'],tip:'"Volentieri" = com prazer. Muito usado para aceitar ofertas.'},
+ {it:'Ecco le mele. Altro?',pt:'Aqui estão as maçãs. Mais alguma coisa?',o:['No, basta così. Quanto costa?','Sì, altro altro altro.','Quanti anni hai?'],op:['Não, é só isso. Quanto custa?','Sim, outro outro outro.','Quantos anos você tem?'],tip:'"Basta così" = é só isso. "Quanto costa?" = quanto custa?'},
+ {it:'Sono tre euro e cinquanta.',pt:'São três euros e cinquenta.',ask:'Quanto você precisa pagar?',o:['€ 3,50','€ 13,50','€ 3,15'],tip:'tre = 3, cinquanta = 50. Treze seria "tredici".'},
+ {it:'Le serve un sacchetto?',pt:'Precisa de uma sacolinha?',o:['No, grazie, ho la mia borsa.','Sì, sono molto stanc{o}.','Il sacchetto è mio fratello.'],op:['Não, obrigado, tenho minha bolsa.','Sim, estou muito cansado(a).','A sacolinha é meu irmão.'],tip:'"Sacchetto" = sacolinha. "Borsa" = bolsa.'},
+ {it:'Questi pomodori vengono dalla Sicilia.',pt:'Estes tomates vêm da Sicília.',ask:'O que ela disse sobre os tomates?',o:['Eles vêm da Sicília','Estão em promoção','Acabaram os tomates'],tip:'"Vengono da" = vêm de.'}]},
+bar:{who:'Marco',role:'barista',pay:5,n:3,pool:[
+ {it:'Ciao! Cosa ti preparo?',pt:'Oi! O que eu te preparo?',o:['Un cappuccino e un cornetto, per favore.','Una camicia e un letto, per favore.','Prepara te stesso!'],op:['Um cappuccino e um croissant, por favor.','Uma camisa e uma cama, por favor.','Prepare você mesmo!'],tip:'"Cornetto" é o croissant italiano, clássico do café da manhã.'},
+ {it:'Al banco o al tavolo?',pt:'No balcão ou na mesa?',o:['Al banco, grazie.','Al cane, grazie.','Banco di mattina.'],op:['No balcão, obrigado.','Ao cachorro, obrigado.','Banco de manhã.'],tip:'Tomar café "al banco" (em pé no balcão) costuma ser mais barato.'},
+ {it:'Lo vuoi con il cacao sopra?',pt:'Quer com cacau por cima?',o:["Sì, un po', grazie.",'No, abito di sopra.','Il cacao è stanco.'],op:['Sim, um pouco, obrigado.','Não, moro no andar de cima.','O cacau está cansado.'],tip:'"Un po\'" = um pouco (abreviação de "un poco").'},
+ {it:'Sono due euro e venti.',pt:'São dois euros e vinte.',o:['Posso pagare con la carta?','Posso pagare con la gatta?','Venti anni, grazie.'],op:['Posso pagar com cartão?','Posso pagar com a gata?','Vinte anos, obrigado.'],tip:'"Carta" = cartão. "Contanti" = dinheiro vivo.'},
+ {it:'Ecco a te. Buona giornata!',pt:'Aqui está. Bom dia (tenha um bom dia)!',o:['Grazie, altrettanto!','Buonanotte, mamma!','Prego, mi scusi tanto!'],op:['Obrigado, igualmente!','Boa noite, mamãe!','De nada, me desculpe muito!'],tip:'"Altrettanto" = igualmente.'},
+ {it:'Lo vuoi macchiato?',pt:'Quer "manchado"?',ask:'O que o Marco perguntou?',o:['Se você quer o café com um pouco de leite','Se você quer o café bem forte','Se você quer pagar depois'],tip:'"Macchiato" = "manchado" com um pouco de leite.'}]},
+aiuto:{who:'Giulia',role:'passante',pay:6,n:3,pool:[
+ {it:"Ciao! Tutto bene? Sembri un po' pers{o}.",pt:'Oi! Tudo bem? Você parece um pouco perdido(a).',o:['Sì, scusi, mi può aiutare? Cerco la stazione.','Sì, ho perso il mio gelato ieri.','No, sono un treno.'],op:['Sim, desculpe, pode me ajudar? Procuro a estação.','Sim, perdi meu sorvete ontem.','Não, sou um trem.'],tip:'"Mi può aiutare?" = pode me ajudar? (forma educada).'},
+ {it:'Vada sempre dritto e poi giri a destra.',pt:'Siga sempre reto e depois vire à direita.',ask:'Para onde você deve ir?',o:['Sempre reto e depois à direita','Voltar e virar à esquerda','Pegar um ônibus à direita'],tip:'dritto = reto · destra = direita · sinistra = esquerda.'},
+ {it:'Non è lontano, sono cinque minuti a piedi.',pt:'Não é longe, são cinco minutos a pé.',ask:'Quanto tempo leva?',o:['5 minutos a pé','15 minutos de carro','5 horas a pé'],tip:'"A piedi" = a pé. cinque = 5 · quindici = 15.'},
+ {it:'Hai bisogno di altro?',pt:'Precisa de mais alguma coisa?',o:['No, grazie mille, sei stata gentilissima!','Sì, ho bisogno di una sedia blu.','No, sono la stazione.'],op:['Não, muito obrigado, você foi gentilíssima!','Sim, preciso de uma cadeira azul.','Não, eu sou a estação.'],tip:'"Gentilissima" = muito gentil. Ótimo para agradecer.'},
+ {it:'Il treno per Firenze parte alle dieci e un quarto.',pt:'O trem para Florença sai às dez e quinze.',ask:'A que horas sai o trem?',o:['10:15','10:45','12:15'],tip:'"E un quarto" = e quinze. "Meno un quarto" = quinze para.'}]},
+farmacia:{who:'Lucia',role:'farmacista',pay:7,n:3,pool:[
+ {it:'Buongiorno, come posso aiutarla?',pt:'Bom dia, como posso ajudá-lo(a)?',o:['Buongiorno, mi fa male la testa.','Buongiorno, mi fa bene la pizza.','La testa è in cucina.'],op:['Bom dia, estou com dor de cabeça.','Bom dia, a pizza me faz bem.','A cabeça está na cozinha.'],tip:'"Mi fa male..." = me dói... Ex.: mi fa male la gola (garganta).'},
+ {it:'Da quanto tempo?',pt:'Há quanto tempo?',o:['Da ieri sera.','Da Milano.','Domani mattina.'],op:['Desde ontem à noite.','De Milão.','Amanhã de manhã.'],tip:'"Da" + tempo = desde. ieri = ontem · domani = amanhã.'},
+ {it:'Ha anche la febbre?',pt:'Está com febre também?',o:["No, la febbre no, solo un po' di stanchezza.",'Sì, la febbre è molto simpatica.','Ho tre febbri.'],op:['Não, febre não, só um pouco de cansaço.','Sim, a febre é muito simpática.','Tenho três febres.'],tip:'febbre = febre · stanchezza = cansaço.'},
+ {it:'Prenda una compressa dopo i pasti, due volte al giorno.',pt:'Tome um comprimido depois das refeições, duas vezes ao dia.',ask:'Como tomar o remédio?',o:['1 comprimido depois das refeições, 2x ao dia','2 comprimidos antes de dormir','1 comprimido por semana'],tip:'"Dopo i pasti" = depois das refeições.'},
+ {it:'Ha la ricetta del medico?',pt:'Tem a receita do médico?',o:["No, non ce l'ho. Serve?",'Sì, la ricetta della lasagna!','Il medico è una ricetta.'],op:['Não, não tenho. Precisa?','Sim, a receita da lasanha!','O médico é uma receita.'],tip:'"Ricetta" = receita médica (e também receita culinária).'}]},
+lavoro:{who:'Dottor Bianchi',role:'il capo',pay:10,n:4,pool:[
+ {it:'Buongiorno! Lei è {il} nuov{o} collega?',pt:'Bom dia! Você é o(a) novo(a) colega?',o:['Sì, piacere! Sono content{o} di essere qui.','No, sono un collega di pizza.','Piacere, arrivederci!'],op:['Sim, prazer! Estou contente de estar aqui.','Não, sou um colega de pizza.','Prazer, tchau!'],tip:'"Piacere" = prazer (em conhecer). Use ao se apresentar.'},
+ {it:'Domani la riunione è alle nove. Può arrivare puntuale?',pt:'Amanhã a reunião é às nove. Pode chegar pontual?',o:['Certo, sarò qui alle nove.','Certo, sarò qui alle nuove.','No, la riunione è stanca.'],op:['Claro, estarei aqui às nove.','Claro, estarei aqui às novas.','Não, a reunião está cansada.'],tip:'"Nove" = 9. "Nuove" = novas. Cuidado!'},
+ {it:'Mi può mandare il rapporto entro stasera?',pt:'Pode me mandar o relatório até hoje à noite?',ask:'O que o chefe pediu?',o:['Enviar o relatório até hoje à noite','Mandar um e-mail amanhã cedo','Comprar um carro hoje'],tip:'"Entro" = até (prazo). "Stasera" = hoje à noite.'},
+ {it:'Come si trova qui in ufficio?',pt:'Como está se sentindo aqui no escritório?',o:['Mi trovo benissimo, i colleghi sono simpatici.','Mi trovo nel cassetto.','Trovo una penna.'],op:['Estou muito bem, os colegas são simpáticos.','Estou dentro da gaveta.','Encontro uma caneta.'],tip:'"Trovarsi bene" = sentir-se bem num lugar.'},
+ {it:"Il progetto deve essere pronto per venerdì, d'accordo?",pt:'O projeto precisa estar pronto para sexta, combinado?',o:["D'accordo, nessun problema.",'Venerdì è un problema rosso.',"Non sono d'accordo con il caffè."],op:['Combinado, sem problema.','Sexta é um problema vermelho.','Não concordo com o café.'],tip:'"D\'accordo" = combinado. venerdì = sexta-feira.'},
+ {it:'Facciamo una pausa caffè?',pt:'Vamos fazer uma pausa para o café?',o:['Volentieri, andiamo!','No, sono un caffè.','Pausa, pausa, pausa.'],op:['Com prazer, vamos!','Não, sou um café.','Pausa, pausa, pausa.'],tip:'A pausa do café é sagrada no trabalho italiano.'}]},
+negozio:{who:'Chiara',role:'commessa',pay:5,n:3,after:'negozio',pool:[
+ {it:'Buonasera! Posso aiutarla?',pt:'Boa noite! Posso ajudá-lo(a)?',o:['Grazie, per ora sto solo guardando.','Sì, sono una maglietta.','Buonasera, ho fame di scarpe.'],op:['Obrigado, por enquanto só estou olhando.','Sim, sou uma camiseta.','Boa noite, tenho fome de sapatos.'],tip:'"Sto solo guardando" = só estou olhando.'},
+ {it:'Che taglia porta?',pt:'Que tamanho você usa?',o:['Porto la media, credo.','Porto il cane al parco.','La taglia è blu.'],op:['Uso o médio, acho.','Levo o cachorro ao parque.','O tamanho é azul.'],tip:'"Taglia" = tamanho de roupa: piccola, media, grande.'},
+ {it:'Il camerino è in fondo a destra.',pt:'O provador fica no fundo, à direita.',ask:'Onde fica o provador?',o:['No fundo, à direita','Na entrada, à esquerda','No andar de cima'],tip:'"Camerino" = provador. "In fondo" = no fundo.'},
+ {it:'Questa giacca le sta benissimo!',pt:'Este casaco fica ótimo em você!',o:['Grazie! Quanto costa?','Sì, la giacca sta in cucina.','No, la giacca è mia nonna.'],op:['Obrigado! Quanto custa?','Sim, o casaco está na cozinha.','Não, o casaco é minha avó.'],tip:'"Stare bene" com roupa = ficar bem, cair bem.'}]},
+incontro:{who:'',role:'passante',pay:5,n:2,pool:[
+ {it:'Scusa, sai che ore sono?',pt:'Com licença, você sabe que horas são?',o:['Sì, sono le tre e mezza.','Sì, ho tre anni e mezzo.','Sono le scarpe.'],op:['Sim, são três e meia.','Sim, tenho três anos e meio.','São os sapatos.'],tip:'"Che ore sono?" → "Sono le..." · "e mezza" = e meia.'},
+ {it:'Di dove sei? Non sei di qui, vero?',pt:'De onde você é? Você não é daqui, né?',o:['No, sono brasilian{o}. Vivo qui da poco.','Sì, sono di qui, sono una fontana.','Sono di pane.'],op:['Não, sou brasileiro(a). Moro aqui há pouco.','Sim, sou daqui, sou uma fonte.','Sou de pão.'],tip:'"Vivo qui da poco" = moro aqui há pouco tempo.'},
+ {it:'Ehi! Ti è caduto il portafoglio!',pt:'Ei! Sua carteira caiu!',ask:'O que aconteceu?',o:['Minha carteira caiu','Começou a chover','Ele perdeu o cachorro'],tip:'portafoglio = carteira · cadere = cair.'},
+ {it:"Scusa, c'è un supermercato qui vicino?",pt:'Com licença, tem um supermercado aqui perto?',o:['Mi dispiace, non lo so. Sono nuov{o} qui.','Sì, sono vicino al mio letto.','Il supermercato è simpatico.'],op:['Sinto muito, não sei. Sou novo(a) aqui.','Sim, estou perto da minha cama.','O supermercado é simpático.'],tip:'"Mi dispiace" = sinto muito. "Non lo so" = não sei.'},
+ {it:'Che bella giornata oggi, eh?',pt:'Que dia bonito hoje, né?',o:["Sì, bellissima! C'è un sole stupendo.",'Sì, buonanotte.','No, sono una giornata.'],op:['Sim, lindíssimo! Tem um sol maravilhoso.','Sim, boa noite.','Não, sou um dia.'],tip:'Falar do tempo é a conversa casual mais comum.'},
+ {it:'Vuoi venire alla festa del paese stasera?',pt:'Quer vir à festa da cidade hoje à noite?',o:['Che bello! Sì, a che ora?','No, la festa è un pomodoro.','Sì, ieri.'],op:['Que legal! Sim, a que horas?','Não, a festa é um tomate.','Sim, ontem.'],tip:'"A che ora?" = a que horas?'}]}
+};
+
+const CL=[
+ {id:'m_rossa',slot:'shirt',it:'la maglietta rossa',pt:'a camiseta vermelha',p:20,c:'#d2483c'},
+ {id:'c_azzurra',slot:'shirt',it:'la camicia azzurra',pt:'a camisa azul-clara',p:35,c:'#7fb8e0'},
+ {id:'maglione',slot:'shirt',it:'il maglione verde',pt:'o suéter verde',p:45,c:'#4f8a4c'},
+ {id:'giacca',slot:'shirt',it:'la giacca elegante',pt:'o paletó elegante',p:90,c:'#2c3e63'},
+ {id:'p_beige',slot:'pants',it:'i pantaloni beige',pt:'a calça bege',p:30,c:'#cdb48c'},
+ {id:'jeans',slot:'pants',it:'i jeans',pt:'a calça jeans',p:40,c:'#3b5b8c'},
+ {id:'paglia',slot:'hat',it:'il cappello di paglia',pt:'o chapéu de palha',p:35,c:'#e3c46b'},
+ {id:'berretto',slot:'hat',it:'il berretto',pt:'a boina',p:30,c:'#7a3b2e'},
+ {id:'occhiali',slot:'glasses',it:'gli occhiali da sole',pt:'os óculos de sol',p:25,c:'#222222'},
+ {id:'sciarpa',slot:'scarf',it:'la sciarpa',pt:'o cachecol',p:30,c:'#c23b3b'}];
+const BASE={shirt:'#f4f1ea',pants:'#5a4a3c'};
+const HO=[
+ {id:'tappeto',it:'il tappeto',pt:'o tapete',p:30,c:'#b5443a'},
+ {id:'pianta',it:'la pianta',pt:'a planta',p:25,c:'#4f8a3c'},
+ {id:'quadro',it:'il quadro',pt:'o quadro',p:35,c:'#3f7fb0'},
+ {id:'lampada',it:'la lampada',pt:'a luminária',p:40,c:'#f2c65b'},
+ {id:'pittura',it:'le pareti color pesca',pt:'as paredes cor de pêssego',p:50,c:'#f4ad8a'},
+ {id:'libreria',it:'la libreria',pt:'a estante de livros',p:60,c:'#8a5a3b'},
+ {id:'tavolo',it:'il tavolo e le sedie',pt:'a mesa e as cadeiras',p:70,c:'#a8754a'},
+ {id:'giardino',it:'il giardino fiorito',pt:'o jardim florido',p:80,c:'#e86f8a'},
+ {id:'divano',it:'il divano',pt:'o sofá',p:90,c:'#3f6e8c'},
+ {id:'letto',it:'il letto matrimoniale',pt:'a cama de casal',p:120,c:'#e9e2d4'},
+ {id:'tv',it:'la televisione',pt:'a televisão',p:150,c:'#30343c'},
+ {id:'scooter',it:'lo scooter',pt:'a scooter',p:400,c:'#8fd3c0'}];
+
+/* ---------- voce e suoni ---------- */
+let itVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();itVoice=v.find(x=>/^it[-_]IT/i.test(x.lang))||v.find(x=>/^it/i.test(x.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+let curU=null,voiceNoteShown=false;
+const HAS_TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+function mkU(t,rate){const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';if(!itVoice)pickVoice();if(itVoice)u.voice=itVoice;u.rate=rate;u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')voiceNote('A voz falhou ('+e.error+'). Toque em Ascolta para ouvir.')};curU=u;return u}
+function say(t,rate=.95,now){if(!HAS_TTS){voiceNote('Este navegador não tem voz sintetizada. Use o Chrome, o Edge ou o Safari.');return}
+ try{const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();ss.resume();if(now){ss.speak(mkU(t,rate));return}setTimeout(()=>{try{ss.speak(mkU(t,rate))}catch(e){}},60)}catch(e){}
+ if(!voiceNoteShown)setTimeout(()=>{try{if(speechSynthesis.getVoices().length&&!itVoice)voiceNote('Seu aparelho não tem voz em italiano instalada, então a pronúncia pode sair com sotaque. Instale a voz italiana nas configurações de fala do sistema.')}catch(e){}},1500)}
+function voiceNote(m){if(voiceNoteShown)return;voiceNoteShown=true;toast(m,1,5000)}
+let AC=null;
+function tone(f,d,type='sine',v=.08,delay=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={ok(){tone(660,.15,'triangle');tone(990,.25,'triangle',.08,.1)},no(){tone(170,.25,'square',.035)},coin(){tone(1320,.08,'square',.035);tone(1760,.2,'square',.035,.07)}};
+
+/* ---------- confronto testi ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9' ]/g,' ').replace(/'/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const sim=(a,b)=>{a=norm(a);b=norm(b);return 1-lev(a,b)/Math.max(a.length,b.length,1)};
+function wordScore(target,heard){const H=norm(heard).split(' ').filter(Boolean);const T=target.split(/\s+/);let g=0;const marks=T.map(w=>{const nw=norm(w);if(!nw)return[w,true];const ok=H.some(h=>1-lev(h,nw)/Math.max(h.length,nw.length)>=.65);if(ok)g++;return[w,ok]});const tot=marks.filter(m=>norm(m[0])).length||1;return{marks,score:Math.round(g/tot*100)}}
+
+/* ---------- riconoscimento vocale ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recog=null;
+const IN_FRAME=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const MIC_BLOCKED=(()=>{try{const fp=document.permissionsPolicy||document.featurePolicy;return fp?!fp.allowsFeature('microphone'):false}catch(e){return false}})();
+const MIC_HELP='Aqui dentro do Claude o navegador bloqueia o microfone. Para treinar a fala, abra o jogo pelo arquivo borgo-sole.html no Chrome ou no Edge (computador ou Android). Por enquanto, digite a resposta.';
+function micAlert(m){if(!m)return;let b=document.getElementById('micAlert');if(!b){b=document.createElement('div');b.id='micAlert';b.setAttribute('role','alert');document.body.appendChild(b)}b.innerHTML='';const t=document.createElement('p');t.textContent=m;const x=document.createElement('button');x.className='primary';x.textContent='Ok, entendi';x.onclick=()=>b.remove();b.append(t,x)}
+let micOK=false;
+function listen(btn,onText,onFail0,onLive){
+ if(recog||micOK||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||MIC_BLOCKED)return listen2(btn,onText,onFail0,onLive);
+ const old=btn.textContent;btn.textContent='Permita o microfone…';btn.disabled=true;
+ navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{st.getTracks().forEach(t=>t.stop());micOK=true;btn.disabled=false;btn.textContent=old;listen2(btn,onText,onFail0,onLive)}).catch(e=>{btn.disabled=false;btn.textContent=old;const m=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))?(IN_FRAME?MIC_HELP:'O microfone foi negado. No celular: toque no ícone de configurações da barra de endereço (ou nos três pontinhos, depois Configurações do site, depois Microfone), escolha Permitir e toque no botão de novo.'):e&&e.name==='NotFoundError'?'Nenhum microfone encontrado.':'Não consegui acessar o microfone ('+(e&&e.name)+').';onFail0(m);micAlert(m)})}
+function listen2(btn,onText,onFail0,onLive){const onFail=m=>{onFail0(m);micAlert(m)};
+ if(!SR){onFail('Seu navegador não tem reconhecimento de voz. Use o Chrome ou o Edge (no iPhone, o Safari), ou digite a resposta.');return}
+ if(MIC_BLOCKED){onFail(MIC_HELP);return}
+ if(recog){try{recog.abort()}catch(e){}recog=null;btn.classList.remove('on');return}
+ try{speechSynthesis.cancel()}catch(e){}
+ const r=new SR();recog=r;r.lang='it-IT';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
+ const old=btn.textContent;btn.classList.add('on');btn.textContent='Ascolto… (fale agora)';
+ let got=false;
+ let fin=null,live='';
+ r.onresult=e=>{const res=e.results[e.results.length-1];live=[...e.results].map(x=>x[0].transcript).join(' ');if(onLive)onLive(live);if(res.isFinal){fin=[...res].map(a=>a.transcript);if(e.results.length>1)fin.unshift(live)}};
+ r.onerror=e=>{got=true;const m={'not-allowed':IN_FRAME?MIC_HELP:'O microfone foi negado. Clique no cadeado da barra de endereço, permita o microfone e tente de novo.','service-not-allowed':IN_FRAME?MIC_HELP:'O reconhecimento de voz não está liberado neste navegador. Use o Chrome ou o Edge.','no-speech':'Não ouvi nada. Fale logo depois de tocar no botão, perto do microfone.','audio-capture':'Nenhum microfone encontrado. Verifique se ele está conectado.','network':'O reconhecimento de voz precisa de internet. Verifique a conexão.','aborted':''}[e.error];if(m!=='')onFail(m||'Não consegui ouvir ('+e.error+'). Tente de novo.')};
+ r.onend=()=>{btn.classList.remove('on');btn.textContent=old;recog=null;if(got)return;if(fin)onText(fin);else if(live)onText([live]);else onFail('Não ouvi nada. Fale logo depois de tocar no botão, perto do microfone.')};
+ try{r.start()}catch(e){btn.classList.remove('on');btn.textContent=old;recog=null;onFail('Não foi possível usar o microfone aqui.')}
+}
+
+/* ---------- three.js: scena ---------- */
+const cv=$('#c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#4fb3c9');
+let Z=11;
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
+const OFF=new THREE.Vector3(30,32,30);
+function resize(){const w=innerWidth,h=innerHeight,a=w/h,z=Math.max(Z,8/a);R.setSize(w,h,false);cam.left=-z*a;cam.right=z*a;cam.top=z;cam.bottom=-z;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+
+scene.add(new THREE.HemisphereLight(0xfff1dc,0x6d7f4a,.5));
+scene.add(new THREE.AmbientLight(0xffffff,.1));
+const sun=new THREE.DirectionalLight(0xffe2b8,.95);sun.position.set(18,30,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,far:100});sun.shadow.bias=-.0006;
+scene.add(sun);
+
+const mats={};
+const M=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.88}));
+function add(geo,c,x,y,z,par=scene,shadow=true){const m=new THREE.Mesh(geo,typeof c==='string'?M(c):c);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;par.add(m);return m}
+const box=(w,h,d,c,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const cyl=(r1,r2,h,c,x,y,z,p,seg=10)=>add(new THREE.CylinderGeometry(r1,r2,h,seg),c,x,y,z,p);
+const ico=(r,c,x,y,z,p)=>add(new THREE.IcosahedronGeometry(r,0),c,x,y,z,p);
+
+const obs=[];
+const block=(x0,z0,x1,z1)=>obs.push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)]);
+function hit(x,z,r=.32){if(Math.abs(x)>30.5||Math.abs(z)>30.5)return true;for(const o of obs)if(x>o[0]-r&&x<o[2]+r&&z>o[1]-r&&z<o[3]+r)return true;return false}
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const stripes=(a,b)=>{const t=canvasTex(128,32,(x)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?b:a;x.fillRect(i*16,0,16,32)}});return new THREE.MeshStandardMaterial({map:t,flatShading:true,roughness:.9})};
+function signMat(text,bg){return new THREE.MeshStandardMaterial({map:canvasTex(512,128,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.strokeStyle='#fff8ec';x.lineWidth=6;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#fff8ec';x.font='600 64px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+4)}),roughness:.8})}
+function label(name,sub){const t=canvasTex(512,170,(x,w,h)=>{x.font='600 62px Fredoka, sans-serif';const tw=Math.max(x.measureText(name).width,sub?(x.font='500 40px Fredoka, sans-serif',x.measureText(sub).width):0)+70;const lw=Math.min(w-4,tw),lx=(w-lw)/2;x.fillStyle='rgba(255,248,236,.95)';x.beginPath();x.roundRect?x.roundRect(lx,8,lw,h-16,40):x.rect(lx,8,lw,h-16);x.fill();x.textAlign='center';x.fillStyle='#2b2118';x.font='600 62px Fredoka, sans-serif';x.fillText(name,w/2,sub?78:100);if(sub){x.font='500 40px Fredoka, sans-serif';x.fillStyle='#c8553d';x.fillText(sub,w/2,132)}});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(2.7,.9,1);s.renderOrder=10;return s}
+
+function world(){
+ add(new THREE.PlaneGeometry(400,400).rotateX(-Math.PI/2),'#4fb3c9',0,-.6,0,scene,false);
+ box(68,1,68,'#ecd9a8',0,-.58,0);
+ box(64,1,64,'#7cb25a',0,-.5,0);
+ add(new THREE.CylinderGeometry(9.5,9.5,.08,28),'#e9d6b2',0,.04,0,scene,false);
+ add(new THREE.CylinderGeometry(9.6,9.6,.06,28),'#cdb48c',0,.03,0,scene,false);
+ box(61,.06,3,'#e3cfa6',0,.03,0);box(3,.06,44,'#e3cfa6',0,.03,8);
+ [[-10,10,-10,0],[-11.6,-7,-11.6,0],[11.4,-9,11.4,0],[12,9,12,0]].forEach(([x0,z0,x1,z1])=>box(2.2,.05,Math.abs(z1-z0)+1,'#e3cfa6',x0,.025,(z0+z1)/2));
+ // fontana
+ cyl(2.4,2.6,.6,'#d8cbb3',0,.3,0,scene,16);cyl(2.1,2.1,.1,'#6cc6dc',0,.62,0,scene,16);cyl(.35,.45,1.6,'#d8cbb3',0,1.2,0);
+ cyl(1.1,.6,.35,'#d8cbb3',0,2.05,0,scene,12);fountainTop=cyl(.9,.9,.08,'#8fd8ea',0,2.2,0,scene,12);ico(.25,'#8fd8ea',0,2.5,0);
+ block(-2.6,-2.6,2.6,2.6);
+ // lampioni
+ [[7.6,7.6],[-7.6,7.6],[-7.6,-7.6],[7.6,-7.6]].forEach(([x,z])=>{cyl(.08,.1,3,'#3a3a3a',x,1.5,z);cyl(.25,.25,.1,'#3a3a3a',x,.05,z);const l=box(.4,.45,.4,new THREE.MeshStandardMaterial({color:'#ffe9a8',emissive:'#ffcf6b',emissiveIntensity:.5}),x,3.1,z);l.castShadow=false;box(.55,.08,.55,'#3a3a3a',x,3.37,z);block(x-.15,z-.15,x+.15,z+.15)});
+ // panchine
+ [[5.5,-6.5,0],[-6.5,5.5,Math.PI/2]].forEach(([x,z,r])=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=r;scene.add(g);box(1.8,.1,.5,'#9c6b45',0,.5,0,g);box(1.8,.4,.08,'#9c6b45',0,.8,-.22,g);box(.1,.5,.4,'#3a3a3a',-.75,.25,0,g);box(.1,.5,.4,'#3a3a3a',.75,.25,0,g);const sw=Math.abs(Math.sin(r))>.5;block(x-(sw?.35:1),z-(sw?1:.35),x+(sw?.35:1),z+(sw?1:.35))});
+ // alberi
+ [[-5,-16],[5,-16],[12,-16],[-12,-14],[20,-14],[20,-2],[20,4],[20,14],[-21,-12],[-21,2],[-23,16],[-4,19],[5,22],[-27,10],[12,24],[-14,22],[27,6]].forEach(([x,z])=>{cyl(.12,.15,.6,'#6b4a32',x,.3,z,scene,6);add(new THREE.ConeGeometry(.6,3.2,7),'#3d6b3a',x,2.1,z);block(x-.3,z-.3,x+.3,z+.3)});
+ [[-7,-26],[14,-22],[27,-12],[27,12],[-27,0],[-20,24],[10,18],[-7,17],[18,26],[-14,-20],[18,-18],[-27,-14],[-4,27],[24,27],[-27,25]].forEach(([x,z],i)=>{cyl(.15,.22,1.2,'#6b4a32',x,.6,z,scene,6);ico(1.2+(i%3)*.2,i%2?'#6aa548':'#5b9440',x,2,z);ico(.8,'#78b552',x+.4,2.6,z-.2);block(x-.35,z-.35,x+.35,z+.35)});
+ // barche
+ boats=[[38,8],[-36,-14],[10,40]].map(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,-.45,z);g.rotation.y=i;scene.add(g);box(3,.6,1.2,i%2?'#c8553d':'#fff8ec',0,.2,0,g);box(2.6,.15,1,'#9c6b45',0,.52,0,g);cyl(.06,.06,2.4,'#6b4a32',0,1.7,0,g,5);add(new THREE.ConeGeometry(.9,2,3),'#fff8ec',.45,1.9,0,g).scale.set(.6,1,.15);return g});
+}
+let fountainTop,boats=[];
+
+function building(o){
+ const {x,z,w,d,h,rot=0,wall,roof,sign,signBg,awn}=o;
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ box(w,h,d,wall,0,h/2,0,g);box(w+.3,.25,d+.3,'#f3ead8',0,h,0,g);
+ const rh=o.roofH||1.8;const r=add(new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4),roof,0,h+.12+rh/2,0,g);r.scale.set((w+.7)/Math.SQRT2,rh,(d+.7)/Math.SQRT2);
+ box(1.3,2.1,.1,'#f3ead8',0,1.05,d/2+.02,g);box(1.05,1.9,.12,'#6b3f2a',0,.95,d/2+.04,g);
+ if(sign){const s=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.7),signMat(sign,signBg));s.position.set(0,2.55,d/2+.06);g.add(s)}
+ const rows=[];for(let y=3.4;y<h-.4;y+=1.9)rows.push(y);
+ rows.forEach(y=>{[-w/3,w/3].forEach(xs=>{box(.75,.95,.08,'#2f4858',xs,y,d/2+.04,g);box(.32,.95,.1,'#5f8f5a',xs-.55,y,d/2+.05,g);box(.32,.95,.1,'#5f8f5a',xs+.55,y,d/2+.05,g)});
+  [-1,1].forEach(s=>{box(.08,.95,.75,'#2f4858',s*(w/2+.04),y,0,g);box(.1,.95,.32,'#5f8f5a',s*(w/2+.05),y,-.55,g);box(.1,.95,.32,'#5f8f5a',s*(w/2+.05),y,.55,g)})});
+ [-1,1].forEach(s=>{box(.08,.95,.75,'#2f4858',s*(w/2+.04),1.6,d/4,g)});
+ if(awn){const a=box(2.6,.08,1.2,stripes(awn,'#fff8ec'),0,2.05,d/2+.6,g);a.rotation.x=.28}
+ if(o.extra)o.extra(g);
+ const sw=Math.abs(Math.sin(rot))>.5;const ww=sw?d:w,dd=sw?w:d;block(x-ww/2,z-dd/2,x+ww/2,z+dd/2);
+}
+function stall(x,z,c){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ [[-1.2,-.5],[1.2,-.5],[-1.2,.5],[1.2,.5]].forEach(([a,b])=>box(.1,2.3,.1,'#8a5a3b',a,1.15,b,g));
+ box(2.6,.15,1.2,'#a8754a',0,.9,0,g);box(2.6,.7,.08,'#8a5a3b',0,.5,-.58,g);
+ const aw=box(2.9,.08,1.6,stripes(c,'#fff8ec'),0,2.35,-.1,g);aw.rotation.x=-.18;
+ const fr=['#d2483c','#f2b544','#7bb345','#e8833a','#9b3b6b'];
+ for(let i=0;i<5;i++){box(.45,.18,.6,'#c79a6a',-1+i*.5,1.05,0,g);for(let k=0;k<3;k++)ico(.11,fr[(i+k)%5],-1.1+i*.5+k*.1,1.22,-.15+k*.12,g)}
+ box(.6,.45,.6,'#c79a6a',1.7,.22,.3,g);for(let k=0;k<4;k++)ico(.13,'#d2483c',1.55+(k%2)*.3,.52,.15+(k>>1)*.3,g);
+ block(x-1.35,z-.65,x+1.35,z+.65);block(x+1.35,z,x+2.05,z+.65)}
+
+/* ---------- casa del giocatore ---------- */
+const H={};let wallMat;
+function house(){
+ wallMat=new THREE.MeshStandardMaterial({color:'#f1e4cf',flatShading:true,roughness:.9});
+ box(8,.14,8,'#c79a6a',-15,.07,10);
+ for(let i=0;i<8;i++)box(.04,.15,8,'#b0855a',-18.5+i,.08,10);
+ box(.3,3,8.3,wallMat,-19.15,1.5,10);box(8.6,3,.3,wallMat,-15,1.5,5.85);
+ box(.45,.25,8.6,'#c8553d',-19.15,3.1,10);box(8.9,.25,.45,'#c8553d',-15,3.1,5.85);
+ block(-19.3,5.7,-19,14.3);block(-19.3,5.7,-10.7,6);
+ box(.3,.8,3,wallMat,-10.85,.4,7.5);box(.3,.8,3,wallMat,-10.85,.4,12.5);box(8.3,.8,.3,wallMat,-15,.4,14.15);
+ box(.4,.12,3.1,'#c8553d',-10.85,.86,7.5);box(.4,.12,3.1,'#c8553d',-10.85,.86,12.5);box(8.4,.12,.4,'#c8553d',-15,.86,14.15);
+ block(-11,6,-10.7,9);block(-11,11,-10.7,14.3);block(-19.3,14,-10.7,14.3);
+ box(.08,1.1,1.6,'#9fd3e6',-18.98,1.8,8.2);box(.1,1.3,.12,'#fff8ec',-18.97,1.8,8.2);
+ box(1.6,1.1,.08,'#9fd3e6',-16.3,1.8,6.02);box(.12,1.3,.1,'#fff8ec',-16.3,1.8,6.03);
+ box(1,.03,1.6,'#9c6b45',-10.4,.02,10);
+ const lab=label('Casa tua','home sweet home');lab.position.set(-15,4.4,10);scene.add(lab);
+ const G0=(id)=>{const g=new THREE.Group();scene.add(g);H[id]=g;return g};
+ let g=G0('base');box(1.4,.25,2.2,'#bdb6a8',-18,.27,8,g);box(.8,.6,.8,'#a8754a',-12.2,.35,6.6,g);
+ g=G0('letto');box(2.2,.45,2.8,'#8a5a3b',-17.6,.3,7.6,g);box(2,.25,2.6,'#f4efe6',-17.6,.6,7.6,g);box(2.06,.1,1.7,'#c8553d',-17.6,.76,8.1,g);box(.7,.18,.45,'#ffffff',-18,.82,6.6,g);box(.7,.18,.45,'#ffffff',-17.2,.82,6.6,g);box(2.2,1.1,.15,'#8a5a3b',-17.6,.75,6.15,g);
+ g=G0('divano');const sc='#3f6e8c';box(1,.45,2.6,sc,-18.4,.35,11.6,g);box(.3,.95,2.6,sc,-18.8,.65,11.6,g);box(1,.65,.25,sc,-18.4,.45,10.3,g);box(1,.65,.25,sc,-18.4,.45,12.9,g);box(.7,.12,1.1,'#5d8fae',-18.3,.62,11.05,g);box(.7,.12,1.1,'#5d8fae',-18.3,.62,12.15,g);
+ g=G0('quadro');box(.06,1.1,1.6,'#6b3f2a',-18.97,2.1,11.6,g);const pm=new THREE.MeshStandardMaterial({map:canvasTex(160,110,(x,w,h)=>{x.fillStyle='#8fd0e6';x.fillRect(0,0,w,h);x.fillStyle='#f2b544';x.beginPath();x.arc(115,35,16,0,7);x.fill();x.fillStyle='#6aa548';x.beginPath();x.moveTo(0,h);x.quadraticCurveTo(50,40,100,h);x.fill();x.fillStyle='#4f8a3c';x.beginPath();x.moveTo(50,h);x.quadraticCurveTo(110,55,160,h);x.fill();x.fillStyle='#3fa7c4';x.fillRect(0,h-14,w,14)})});const pic=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.92),pm);pic.position.set(-18.93,2.1,11.6);pic.rotation.y=Math.PI/2;g.add(pic);
+ g=G0('lampada');cyl(.22,.22,.05,'#3a3a3a',-18.4,.17,13.5,g);cyl(.04,.04,1.6,'#3a3a3a',-18.4,.95,13.5,g);const sh=cyl(.18,.32,.4,new THREE.MeshStandardMaterial({color:'#f2c65b',emissive:'#f2a93b',emissiveIntensity:.6}),-18.4,1.85,13.5,g);sh.castShadow=false;const pl=new THREE.PointLight(0xffc870,.7,6);pl.position.set(-18.2,1.7,13.3);g.add(pl);
+ g=G0('tappeto');box(3.2,.03,2.4,'#b5443a',-15.6,.15,11.4,g);box(2.7,.035,1.9,'#e9b35a',-15.6,.155,11.4,g);box(2.3,.04,1.5,'#b5443a',-15.6,.16,11.4,g);
+ g=G0('tv');box(1.8,.55,.5,'#5a3d2b',-14.3,.4,6.35,g);box(1.5,.88,.08,new THREE.MeshStandardMaterial({color:'#1b1d22',emissive:'#284a6a',emissiveIntensity:.5}),-14.3,1.15,6.25,g);
+ g=G0('libreria');box(1.4,2.2,.45,'#8a5a3b',-12,1.18,6.3,g);const bc=['#c8553d','#3f6e8c','#f2b544','#4f8a3c','#9b6bb5'];for(let s=0;s<3;s++){box(1.3,.05,.4,'#6b3f2a',-12,.55+s*.65,6.4,g);for(let k=0;k<6;k++)box(.15,.42,.3,bc[(k+s)%5],-12.5+k*.2,.8+s*.65,6.45,g)}
+ g=G0('tavolo');box(1.4,.08,1.4,'#a8754a',-13.2,.78,11.6,g);[[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]].forEach(([a,b])=>box(.08,.7,.08,'#8a5a3b',-13.2+a,.45,11.6+b,g));[[12.7,1],[10.5,-1]].forEach(([zz,s])=>{box(.55,.06,.55,'#c8553d',-13.2,.5,zz,g);box(.55,.6,.06,'#8a5a3b',-13.2,.8,zz+s*.25,g)});cyl(.12,.1,.2,'#ffffff',-13.2,.92,11.6,g);ico(.1,'#d2483c',-13.1,1.06,11.6,g);
+ g=G0('pianta');cyl(.3,.22,.5,'#c8553d',-11.7,.4,13.4,g,8);ico(.5,'#4f8a3c',-11.7,1.05,13.4,g);ico(.35,'#6aa548',-11.55,1.4,13.3,g);cyl(.2,.15,.35,'#c8553d',-11.6,.32,6.6,g,8);ico(.3,'#6aa548',-11.6,.75,6.6,g);
+ g=G0('giardino');const fl=['#e86f8a','#f2b544','#ffffff','#c8553d','#9b6bb5'];for(let i=0;i<14;i++){const fx=-18.7+i*.58;box(.04,.35,.04,'#3d6b3a',fx,.2,14.8,g);ico(.13,fl[i%5],fx,.42,14.8,g);box(.04,.3,.04,'#3d6b3a',fx+.25,.17,15.25,g);ico(.11,fl[(i+2)%5],fx+.25,.36,15.25,g)}for(let i=0;i<18;i++)box(.1,.6,.06,'#fff8ec',-19+i*.47,.3,15.7,g);box(8.4,.06,.06,'#fff8ec',-15,.45,15.7,g);
+ g=G0('scooter');const vg=new THREE.Group();vg.position.set(-9.2,0,14.6);g.add(vg);const vc='#8fd3c0';box(.55,.5,1.3,vc,0,.6,0,vg);box(.55,.95,.15,vc,0,.85,.62,vg);box(.45,.15,.65,'#5a3d2b',0,.95,-.25,vg);[.62,-.62].forEach(zz=>{const w=cyl(.27,.27,.15,'#2b2b2b',0,.27,zz,vg,10);w.rotation.z=Math.PI/2});box(.8,.06,.06,'#3a3a3a',0,1.35,.66,vg);ico(.1,'#fff6c8',0,1.15,.72,vg);
+ block(-9.5,13.9,-8.9,15.3);
+}
+function applyHouse(){for(const id in H)if(id!=='base')H[id].visible=!!S.house[id];H.base.visible=!S.house.letto;wallMat.color.set(S.house.pittura?'#f4b391':'#f1e4cf')}
+
+/* ---------- persone ---------- */
+const HATS={};
+function person(o){
+ const g=new THREE.Group();const shirt=new THREE.MeshStandardMaterial({color:o.shirt,flatShading:true,roughness:.9}),pants=new THREE.MeshStandardMaterial({color:o.pants||'#5a4a3c',flatShading:true,roughness:.9});
+ const body=new THREE.Group();g.add(body);
+ const leg=x=>{const p=new THREE.Group();p.position.set(x,.72,0);body.add(p);box(.22,.66,.26,pants,0,-.33,0,p);box(.24,.1,.32,'#3a2a20',0,-.68,.04,p);return p};
+ const legL=leg(-.14),legR=leg(.14);
+ box(.6,.75,.36,shirt,0,1.08,0,body);
+ const arm=x=>{const p=new THREE.Group();p.position.set(x,1.4,0);body.add(p);box(.16,.62,.2,shirt,0,-.28,0,p);ico(.1,o.skin,0,-.64,0,p);return p};
+ const armL=arm(-.39),armR=arm(.39);
+ cyl(.11,.11,.15,o.skin,0,1.5,0,body,6);
+ add(new THREE.IcosahedronGeometry(.32,1),o.skin,0,1.8,0,body);
+ box(.07,.09,.04,'#2b2118',-.11,1.83,.29,body);box(.07,.09,.04,'#2b2118',.11,1.83,.29,body);ico(.05,'#e08e7a',-.18,1.72,.26,body).scale.set(1,.6,.5);ico(.05,'#e08e7a',.18,1.72,.26,body).scale.set(1,.6,.5);
+ if(o.hair!=='none'){add(new THREE.SphereGeometry(.345,9,6,0,Math.PI*2,0,Math.PI*.55),o.hairC,0,1.82,-.03,body);
+  if(o.hair==='long')box(.62,.62,.22,o.hairC,0,1.6,-.2,body);
+  if(o.hair==='bun')ico(.16,o.hairC,0,2.12,-.16,body)}
+ const lapel=box(.2,.4,.04,'#f4f1ea',0,1.2,.17,body);lapel.visible=false;
+ const hats={};
+ if(o.player){
+  const p=new THREE.Group();body.add(p);cyl(.6,.6,.04,'#e3c46b',0,2.03,0,p,14);cyl(.3,.34,.28,'#e3c46b',0,2.18,0,p,12);cyl(.345,.345,.07,'#c8553d',0,2.08,0,p,12);hats.paglia=p;
+  const b=new THREE.Group();body.add(b);const be=ico(.38,'#7a3b2e',0,2.05,-.02,b);be.scale.set(1.05,.42,1.05);be.rotation.z=.15;hats.berretto=b;
+  const gl=new THREE.Group();body.add(gl);box(.14,.09,.04,'#151515',-.11,1.84,.32,gl);box(.14,.09,.04,'#151515',.11,1.84,.32,gl);box(.66,.03,.03,'#151515',0,1.87,.31,gl);hats.glasses=gl;
+  const sc=add(new THREE.TorusGeometry(.24,.08,6,12),'#c23b3b',0,1.5,0,body);sc.rotation.x=Math.PI/2;box(.14,.4,.06,'#c23b3b',.12,1.28,.2,body).parent;hats.scarf=sc;hats.scarfTail=body.children[body.children.length-1];
+  Object.values(hats).forEach(h=>h.visible=false)}
+ g.traverse(m=>{if(m.isMesh)m.castShadow=true});
+ return {g,body,legL,legR,armL,armR,shirt,pants,lapel,hats,ph:0,moving:false};
+}
+function animate(p,dt){if(p.moving){p.ph+=dt*9}else p.ph*=.85;const s=Math.sin(p.ph)*(p.moving?.6:Math.min(.6,Math.abs(Math.sin(p.ph))*.6));
+ p.legL.rotation.x=s;p.legR.rotation.x=-s;p.armL.rotation.x=-s*.8;p.armR.rotation.x=s*.8;p.body.position.y=p.moving?Math.abs(Math.sin(p.ph))*.06:0}
+function dress(p){const w=S.wear,f=id=>CL.find(c=>c.id===id);p.shirt.color.set(w.shirt?f(w.shirt).c:BASE.shirt);p.pants.color.set(w.pants?f(w.pants).c:BASE.pants);p.lapel.visible=w.shirt==='giacca';
+ const h=p.hats;h.paglia.visible=w.hat==='paglia';h.berretto.visible=w.hat==='berretto';h.glasses.visible=!!w.glasses;h.scarf.visible=h.scarfTail.visible=!!w.scarf}
+
+/* ---------- luoghi ---------- */
+const SPOTS=[
+ {key:'mercato',it:'Il mercato',pt:'Fazer a feira',x:3.5,z:13.6,npc:{name:'Rosa',sub:'Mercato',skin:'#e8b894',shirt:'#d97c5b',hair:'bun',hairC:'#bdb6ad'}},
+ {key:'bar',it:'Il bar',pt:'Tomar um café',x:-11.4,z:-7,npc:{name:'Marco',sub:'Bar',skin:'#c98d66',shirt:'#f4f1ea',pants:'#2b2b2b',hair:'short',hairC:'#2b2118'}},
+ {key:'aiuto',it:'La piazza',pt:'Pedir ajuda',x:5,z:3.6,npc:{name:'Giulia',sub:'Piazza',skin:'#f0c7a4',shirt:'#f2b544',pants:'#3b5b8c',hair:'long',hairC:'#3a2a20'}},
+ {key:'farmacia',it:'La farmacia',pt:'Ir à farmácia',x:0,z:-12.4,npc:{name:'Lucia',sub:'Farmacia',skin:'#e3b08c',shirt:'#ffffff',pants:'#7fa7c4',hair:'long',hairC:'#6b3f2a'}},
+ {key:'lavoro',it:"L'ufficio",pt:'Trabalhar',x:11.3,z:-9,npc:{name:'Bianchi',sub:'Ufficio',skin:'#e8b894',shirt:'#34405a',pants:'#34405a',hair:'short',hairC:'#9a958e'}},
+ {key:'negozio',it:'Il negozio',pt:'Comprar roupas',x:12,z:9,npc:{name:'Chiara',sub:'Negozio',skin:'#f0c7a4',shirt:'#e86f8a',pants:'#2b2b2b',hair:'long',hairC:'#e3c46b'}},
+ {key:'casa',it:'Casa tua',pt:'Roupas e móveis',x:-12.6,z:10}];
+const spotBy=k=>SPOTS.find(s=>s.key===k);
+const clickables=[];
+function makeNPCs(){SPOTS.forEach(s=>{if(!s.npc)return;const p=person(s.npc);p.g.position.set(s.x,0,s.z);p.g.rotation.y=Math.atan2(-s.x,-s.z);scene.add(p.g);s.p=p;
+ const l=label(s.npc.name,s.npc.sub);l.position.set(0,2.85,0);p.g.add(l);
+ const mk=add(new THREE.OctahedronGeometry(.22),new THREE.MeshStandardMaterial({color:'#f2b544',emissive:'#f2a020',emissiveIntensity:.5,flatShading:true}),0,3.7,0,p.g);s.mk=mk;
+ p.g.traverse(m=>{m.userData.spot=s});clickables.push(p.g)})}
+
+const WAND=[{name:'Paolo',skin:'#d8a27a',shirt:'#5a8fbd',hair:'short',hairC:'#2b2118'},{name:'Sofia',skin:'#f0c7a4',shirt:'#9b6bb5',hair:'long',hairC:'#a0522d'},{name:'Nonno Gino',skin:'#e8b894',shirt:'#7a6a5a',pants:'#3a3a3a',hair:'short',hairC:'#e8e4dc'},{name:'Anna',skin:'#8d5b3e',shirt:'#4f9a7a',hair:'bun',hairC:'#1e1612'}];
+const WP=[[6,6],[-6,6],[-6,-6],[6,-6],[0,9],[9,0],[-9,0],[0,-9],[18,0],[-20,0],[0,20],[0,-11],[-6,1.6],[6,-1.6]];
+let wanderers=[];
+function makeWanderers(){wanderers=WAND.map((o,i)=>{const p=person(o);const w=WP[i*3%WP.length];p.g.position.set(w[0],0,w[1]);scene.add(p.g);const bang=label('!','');bang.scale.set(1.3,.43,1);bang.position.y=2.7;bang.visible=false;p.g.add(bang);return{p,o,t:WP[(i*5+2)%WP.length],wait:Math.random()*3,bang,chase:false}})}
+
+/* ---------- pathfinding ---------- */
+const GN=62,GO=31;let grid;
+function buildGrid(){grid=new Uint8Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)grid[j*GN+i]=hit(i-GO+.5,j-GO+.5,.42)?1:0}
+function astar(si,sj,ti,tj){const N=GN*GN,g=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),closed=new Uint8Array(N),heap=[];
+ const hh=(i,j)=>Math.hypot(i-ti,j-tj);
+ const push=(f,id)=>{heap.push([f,id]);let k=heap.length-1;while(k>0){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
+ const s=sj*GN+si,t=tj*GN+ti;g[s]=0;push(hh(si,sj),s);
+ while(heap.length){const id=pop()[1];if(closed[id])continue;closed[id]=1;if(id===t)break;const i=id%GN,j=(id/GN)|0;
+  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=GN||nj>=GN)continue;const nid=nj*GN+ni;if(grid[nid]||closed[nid])continue;if(di&&dj&&(grid[j*GN+ni]||grid[nj*GN+i]))continue;const ng=g[id]+(di&&dj?1.414:1);if(ng<g[nid]){g[nid]=ng;from[nid]=id;push(ng+hh(ni,nj),nid)}}}
+ if(s!==t&&from[t]<0)return null;const out=[];let c=t;while(c!==s&&c>=0){out.push(c);c=from[c]}out.reverse();return out.map(id=>[id%GN-GO+.5,((id/GN)|0)-GO+.5])}
+function los(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.25);for(let k=1;k<=n;k++){const t=k/n;if(hit(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,.3))return false}return true}
+function findPath(sx,sz,tx,tz){
+ if(los([sx,sz],[tx,tz]))return[[tx,tz]];
+ const cl=v=>Math.max(0,Math.min(GN-1,Math.floor(v+GO)));let ti=cl(tx),tj=cl(tz);
+ if(grid[tj*GN+ti]){let best=null,bd=1e9;for(let r=1;r<6&&!best;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){const i=ti+di,j=tj+dj;if(i<0||j<0||i>=GN||j>=GN||grid[j*GN+i])continue;const d=di*di+dj*dj;if(d<bd){bd=d;best=[i,j]}}if(!best)return null;[ti,tj]=best;tx=ti-GO+.5;tz=tj-GO+.5}
+ const pts=astar(cl(sx),cl(sz),ti,tj);if(!pts)return null;pts.push([tx,tz]);
+ const out=[];let cur=[sx,sz],i=0;while(i<pts.length){let j=pts.length-1;while(j>i&&!los(cur,pts[j]))j--;out.push(pts[j]);cur=pts[j];i=j+1}return out}
+
+/* ---------- stato di gioco ---------- */
+let P,busy=true,pendingSpot=null,path=null,near=null,encT=40,camT=new THREE.Vector3();
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;
+ if((e.key==='e'||e.key==='E'||e.key==='Enter')&&!busy&&near){e.preventDefault();near.acts()[0][1]()}
+ if(e.key==='Escape'){if(!$('#shop').hidden)closeShop();else if(D&&!D.locked)closeDialog()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),gplane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let downAt=null;
+cv.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>12||busy)return;downAt=null;
+ mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);
+ const hits=ray.intersectObjects(clickables,true);if(hits.length){goSpot(hits[0].object.userData.spot);return}
+ const v=new THREE.Vector3();if(ray.ray.intersectPlane(gplane,v)){pendingSpot=null;path=findPath(P.g.position.x,P.g.position.z,v.x,v.z)}});
+cv.addEventListener('wheel',e=>{e.preventDefault();Z=Math.max(6,Math.min(22,Z+Math.sign(e.deltaY)*1.2));resize()},{passive:false});
+$('#zIn').onclick=()=>{Z=Math.max(6,Z-2);resize()};$('#zOut').onclick=()=>{Z=Math.min(22,Z+2);resize()};
+function goSpot(s){if(busy)return;pendingSpot=s;path=findPath(P.g.position.x,P.g.position.z,s.x,s.z);$('#places').classList.remove('open')}
+
+SPOTS.forEach(s=>{s.acts=()=>{
+ if(s.key==='casa')return[['Arreda la casa',()=>openShop('casa')],["Apri l'armadio",()=>openShop('armadio')]];
+ const a=[['Parla con '+(s.npc.name==='Bianchi'?'il capo':s.npc.name),()=>openDialog(s.key)]];
+ if(s.key==='negozio')a.push(['Entra nel negozio',()=>openShop('negozio')]);return a}});
+
+/* ---------- HUD ---------- */
+function hud(){$('#money').textContent=S.money;const n=Object.keys(S.learned).length;$('#nw').textContent=n;
+ const l=lvOf(S.xp),nx=LV.find(x=>x.at>S.xp);$('#lvl').textContent=`Livello ${l.n} · ${l.name}`+(nx?` · ${S.xp}/${nx.at}`:'');
+ $('#xpb').style.width=nx?((S.xp-l.at)/(nx.at-l.at)*100)+'%':'100%';
+ $('#bVoice').style.opacity=S.voice?1:.5;
+ $('#plist').innerHTML=SPOTS.map((s,i)=>`<li><button data-i="${i}"><span class="dot${s.key==='casa'||S.done[s.key]?' done':''}"></span><span>${s.it}<small>${s.pt}</small></span></button></li>`).join('');
+ SPOTS.forEach(s=>{if(s.mk)s.mk.visible=!S.done[s.key]})}
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goSpot(SPOTS[+b.dataset.i])});
+$('#bPl').onclick=()=>$('#places').classList.toggle('open');
+$('#bVoice').onclick=()=>{S.voice=!S.voice;save();hud();toast(S.voice?'Voz automática ligada':'Voz automática desligada',1)};
+let tT;function toast(t,info,ms){const e=$('#toast');e.textContent=t;e.className='show'+(info?' info':'');clearTimeout(tT);tT=setTimeout(()=>e.className=info?'info':'',ms||1300)}
+function addMoney(n){if(!n)return;S.money+=n;sfx.coin();toast('+ € '+n);const m=$('#mPill');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');hud();save()}
+function gainXp(){const before=lvOf(S.xp).n;S.xp++;const now=lvOf(S.xp);if(now.n>before)setTimeout(()=>toast(`Livello ${now.n}! ${now.n===2?'Agora as opções vêm sem tradução.':now.n===3?'Agora você responde sozinho!':'Bravissimo!'}`,1),900)}
+
+/* ---------- dialogo ---------- */
+let D=null;
+const dE=id=>$('#'+id);
+function openDialog(key,who,wand){const sc=SC[key];const steps=[sc.pool[0],...shuffle(sc.pool.slice(1)).slice(0,sc.n-1)];
+ D={key,sc,who:who||sc.who,steps,i:0,earned:0,perfect:true,wand};busy=true;path=null;$('#act').hidden=true;dE('dlg').hidden=false;dE('dWho').textContent=D.who;dE('dRole').textContent=sc.role;renderStep()}
+function stepMode(st){const lv=lvOf(S.xp).n;if(st.ask)return lv===1?'mc1':'mc';return lv===1?'mc1':lv===2?'mc':'free'}
+function renderStep(){const st=D.steps[D.i];D.tries=0;D.solved=false;D.helped=false;D.mode=stepMode(st);
+ dE('dStep').textContent=`· ${D.i+1}/${D.steps.length}`;dE('dLv').textContent='Livello '+lvOf(S.xp).n;
+ dE('dIt').textContent=G(st.it);dE('dPt').textContent=st.pt;dE('dPt').hidden=!(D.mode==='mc1'||S.tr);
+ dE('dSay').hidden=false;dE('dTr').hidden=D.mode==='mc1';dE('dTr').textContent=S.tr?'Esconder tradução':'Tradução';
+ dE('dAsk').textContent=st.ask?st.ask:D.mode==='free'?'Responda sozinho em italiano: escreva ou fale.':D.mode==='mc1'?'Escolha a resposta certa (as sugestões têm tradução):':'Escolha a melhor resposta em italiano:';
+ dE('dTip').hidden=true;dE('dPron').hidden=true;dE('dNext').hidden=true;dE('dEarn').textContent=D.earned?`Ganho: € ${D.earned}`:'';
+ if(D.mode==='free'){dE('dOpts').innerHTML='';dE('dFree').hidden=false;dE('dIn').value='';dE('dIn').disabled=false;dE('dHelp').disabled=false;setTimeout(()=>dE('dIn').focus(),50)}
+ else{dE('dFree').hidden=true;showOpts()}
+ if(S.voice)say(G(st.it))}
+function showOpts(){const st=D.steps[D.i];const opts=shuffle(st.o.map((t,k)=>({t:G(t),ok:k===0,pt:st.op?st.op[k]:''})));
+ dE('dOpts').innerHTML='';opts.forEach(o=>{const row=document.createElement('div');row.className='orow';const b=document.createElement('button');b.className='opt';b.textContent=o.t;if(D.mode==='mc1'&&o.pt){const s=document.createElement('small');s.textContent=o.pt;b.appendChild(s)}b.onclick=()=>{if(!st.ask)say(o.t,.95,true);answer(b,o)};row.append(b);
+  if(!st.ask){const l=document.createElement('button');l.className='say ol';l.textContent='Ouvir';l.setAttribute('aria-label','Ouvir: '+o.t);l.onclick=()=>say(o.t,.9,true);row.append(l)}dE('dOpts').appendChild(row)})}
+function payFor(){const p=D.sc.pay,lv=lvOf(S.xp).n;let v=p+(lv-1)*2;if(D.helped)v=Math.ceil(v/2);if(D.tries)v=Math.ceil(v/2);return v}
+function answer(b,o){if(D.solved)return;const st=D.steps[D.i];
+ if(o.ok){b&&b.classList.add('ok');dE('dOpts').querySelectorAll('.opt').forEach(x=>x.disabled=true);correct(G(st.o[0]))}
+ else{D.tries++;D.perfect=false;b.classList.add('no');b.disabled=true;sfx.no();const t=dE('dTip');t.hidden=false;t.className='tip bad';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Quase! '}),st.tip)}}
+function correct(ans){const st=D.steps[D.i];D.solved=true;sfx.ok();gainXp();const v=payFor();D.earned+=v;addMoney(v);
+ const key=st.ask?G(st.it):ans,tr=st.ask?st.pt:(st.op?st.op[0]:'');S.learned[key]=tr;save();hud();
+ const t=dE('dTip');t.hidden=false;t.className='tip good';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Giusto! '}),(st.ask?'':`"${ans}"${tr?' = '+tr.replace(/[.!?]$/,''):''}. `)+st.tip);
+ if(!st.ask){D.target=ans;dE('dPron').hidden=false;dE('pOut').textContent=MIC_BLOCKED||!SR?(SR?MIC_HELP:'Este navegador não reconhece voz: use o Chrome ou o Edge para treinar a fala. Você ainda pode ouvir a frase.'):'Ouça e repita a frase. Acertando 80% ou mais, você ganha € 2 extra.';D.pronPaid=false;if(D.mode==='free')say(ans)}
+ dE('dNext').hidden=false;dE('dNext').textContent=D.i===D.steps.length-1?'Concludi':'Avanti';dE('dNext').focus();dE('dEarn').textContent=`Ganho: € ${D.earned}`}
+function freeCheck(text){if(D.solved||!text.trim())return;const st=D.steps[D.i];const sc=st.o.map(x=>sim(text,G(x)));const good=sc[0];
+ if(good>=.62&&good>=Math.max(sc[1],sc[2])){dE('dIn').disabled=true;dE('dHelp').disabled=true;correct(G(st.o[0]));if(good<.95){const t=dE('dTip');t.prepend(Object.assign(document.createElement('div'),{textContent:`Você disse: "${text}". Forma ideal: "${G(st.o[0])}".`}))}}
+ else{D.tries++;D.perfect=false;sfx.no();const t=dE('dTip');t.hidden=false;t.className='tip bad';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Non proprio. '}),`Entendi "${text}". `+st.tip+(D.tries>=2?' Use "Suggerimento" se precisar.':''))}}
+dE('dSend').onclick=()=>freeCheck(dE('dIn').value);
+dE('dIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();freeCheck(dE('dIn').value)}});
+dE('dHelp').onclick=()=>{D.helped=true;dE('dHelp').disabled=true;dE('dFree').hidden=true;D.mode='mc';showOpts();dE('dAsk').textContent='Sugestões (recompensa pela metade):'};
+dE('dMic').onclick=()=>listen(dE('dMic'),alts=>{const st=D.steps[D.i];const best=alts.map(a=>[a,sim(a,G(st.o[0]))]).sort((a,b)=>b[1]-a[1])[0][0];dE('dIn').value=best;freeCheck(best)},msg=>{const t=dE('dTip');t.hidden=false;t.className='tip';t.textContent=msg},live=>{dE('dIn').value=live});
+dE('dSay').onclick=()=>say(dE('dIt').textContent);
+dE('dTr').onclick=()=>{S.tr=!S.tr;save();dE('dPt').hidden=!S.tr;dE('dTr').textContent=S.tr?'Esconder tradução':'Tradução'};
+dE('pSlow').onclick=()=>say(D.target,.7);
+dE('pRec').onclick=()=>pronounce(D.target,dE('pRec'),dE('pOut'),()=>{if(!D.pronPaid){D.pronPaid=true;D.earned+=2;addMoney(2);dE('dEarn').textContent=`Ganho: € ${D.earned}`}});
+function pronounce(target,btn,out,onGood){out.textContent='Fale agora…';listen(btn,alts=>{const best=alts.map(a=>wordScore(target,a)).concat([wordScore(target,alts.join(' '))]).sort((a,b)=>b.score-a.score)[0];out.innerHTML='';
+ const head=document.createElement('div');head.textContent=`Você disse: "${alts[0]}" · ${best.score}% ${best.score>=80?'— Ottima pronuncia!':best.score>=50?'— Quase lá, repita as palavras em vermelho.':'— Ouça devagar e tente de novo.'}`;out.append(head);
+ const w=document.createElement('div');best.marks.forEach(([t,ok])=>{const s=document.createElement('span');s.className='w '+(ok?'g':'r');s.textContent=t;s.title='Ouvir';s.style.cursor='pointer';s.onclick=()=>say(t,.75);w.append(s)});out.append(w);
+ if(best.score>=80){sfx.ok();onGood&&onGood()}else sfx.no()},msg=>{out.textContent=msg},live=>{out.textContent='Ouvindo: '+live})}
+dE('dNext').onclick=()=>{if(D.over){const after=D.sc.after;closeDialog();if(after)openShop(after);return}D.i++;if(D.i<D.steps.length)renderStep();else finish()};
+dE('dQuit').onclick=()=>closeDialog();
+function finish(){const bonus=D.perfect?D.sc.pay*2:0;S.done[D.key]=(S.done[D.key]||0)+1;if(bonus){D.earned+=bonus;addMoney(bonus)}save();hud();D.over=true;
+ dE('dIt').textContent=D.perfect?`Perfett${S.g}! Tutto giusto.`:'Ben fatto! Continua così.';dE('dPt').hidden=false;
+ dE('dPt').textContent=D.perfect?`Sem nenhum erro: bônus de € ${bonus}. Total ganho: € ${D.earned}.`:`Você ganhou € ${D.earned}. Responda tudo de primeira para ganhar bônus.`;
+ dE('dAsk').textContent='';dE('dOpts').innerHTML='';dE('dFree').hidden=true;dE('dTip').hidden=true;dE('dPron').hidden=true;dE('dSay').hidden=true;dE('dTr').hidden=true;dE('dEarn').textContent='';
+ dE('dNext').hidden=false;dE('dNext').textContent=D.sc.after?'Entra nel negozio':'Chiudi';dE('dNext').focus();if(S.voice)say(dE('dIt').textContent)}
+function closeDialog(){if(recog){try{recog.abort()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}if(D&&D.wand){D.wand.chase=false;D.wand.bang.visible=false;D.wand.wait=2}D=null;dE('dlg').hidden=true;busy=false;encT=45+Math.random()*30}
+
+/* ---------- negozio / casa / dizionario ---------- */
+let shopMode=null;
+function openShop(mode){shopMode=mode;busy=true;path=null;$('#act').hidden=true;$('#shop').hidden=false;renderShop()}
+function closeShop(){$('#shop').hidden=true;shopMode=null;busy=false}
+$('#shX').onclick=closeShop;$('#shop').addEventListener('click',e=>{if(e.target.id==='shop')closeShop()});
+function itemCard(it,state,btn,dis){return `<div class="item${state?' own':''}"><div class="top"><span class="sw" style="background:${it.c}"></span><span><b>${it.it}</b><br><small>${it.pt}</small></span></div><div class="row" style="align-items:center;justify-content:space-between"><span class="price">${state||'€ '+it.p}</span><button data-id="${it.id}" class="${dis?'ghost':'primary'}" ${dis?'disabled':''}>${btn}</button></div></div>`}
+function renderShop(){const L=$('#shList');
+ if(shopMode==='dizionario'){$('#shT').textContent='Il tuo dizionario';const e=Object.entries(S.learned);$('#shSub').textContent=e.length?`${e.length} frases aprendidas. Toque em Ascolta para ouvir e em Pronuncia para treinar a fala.`:'Ainda vazio. Converse com os moradores para aprender frases.';
+  L.className='dz';L.innerHTML='';e.reverse().forEach(([it,pt],i)=>{const d=document.createElement('div');const p=document.createElement('p');p.textContent=it;const s=document.createElement('small');s.textContent=pt;p.append(s);const a=document.createElement('button');a.textContent='Ascolta';a.onclick=()=>say(it);const r=document.createElement('button');r.textContent='Pronuncia';r.className='rec';const out=document.createElement('small');r.onclick=()=>pronounce(it,r,out);p.append(out);d.append(p,a,r);L.append(d)});return}
+ L.className='grid';
+ if(shopMode==='casa'){$('#shT').textContent='Arreda la casa';$('#shSub').textContent=`Você tem € ${S.money}. Cada compra aparece na sua casa e a palavra vai para o dicionário.`;
+  L.innerHTML=HO.map(it=>S.house[it.id]?itemCard(it,'In casa','Fatto',1):itemCard(it,'',S.money>=it.p?'Compra':`Faltam € ${it.p-S.money}`,S.money<it.p)).join('');return}
+ const own=shopMode==='armadio';$('#shT').textContent=own?"L'armadio":'Moda Chiara';
+ $('#shSub').textContent=own?'Suas roupas. Toque para vestir ou tirar.':`Você tem € ${S.money}. As roupas compradas ficam no seu armário, em casa.`;
+ const list=own?CL.filter(c=>S.owned[c.id]):CL;
+ L.innerHTML=list.length?list.map(it=>{const worn=S.wear[it.slot]===it.id;if(S.owned[it.id])return itemCard(it,worn?'Indossato':'Tuo',worn?'Togli':'Indossa');return itemCard(it,'',S.money>=it.p?'Compra':`Faltam € ${it.p-S.money}`,S.money<it.p)}).join(''):'<p class="sub">O armário está vazio. Compre roupas na loja da Chiara.</p>'}
+$('#shList').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id;
+ if(shopMode==='casa'){const it=HO.find(x=>x.id===id);if(S.house[id]||S.money<it.p)return;S.money-=it.p;S.house[id]=1;S.learned[it.it]=it.pt;sfx.coin();say(it.it);applyHouse();save();hud();toast('Comprato!',1);renderShop();return}
+ const it=CL.find(x=>x.id===id);
+ if(!S.owned[id]){if(S.money<it.p)return;S.money-=it.p;S.owned[id]=1;S.wear[it.slot]=id;S.learned[it.it]=it.pt;sfx.coin();say(it.it);toast('Comprato!',1)}
+ else S.wear[it.slot]=S.wear[it.slot]===id?null:id;
+ dress(P);save();hud();renderShop()});
+$('#bDiz').onclick=()=>{if(D)return;openShop('dizionario')};
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();
+function step(dt,t){
+ const pg=P.g.position;let vx=0,vz=0;
+ if(!busy){const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  if(dx||dy){path=null;pendingSpot=null;vx=(dx+dy);vz=(dy-dx);const l=Math.hypot(vx,vz);vx/=l;vz/=l}
+  else if(path&&path.length){const [tx,tz]=path[0];const ex=tx-pg.x,ez=tz-pg.z,d=Math.hypot(ex,ez);if(d<.15){path.shift()}else{vx=ex/d;vz=ez/d}}}
+ const sp=5.2*dt;P.moving=!!(vx||vz);
+ if(P.moving){const nx=pg.x+vx*sp,nz=pg.z+vz*sp;let moved=false;if(!hit(nx,pg.z)){pg.x=nx;moved=true}if(!hit(pg.x,nz)){pg.z=nz;moved=true}if(!moved&&path)path=null;
+  const ta=Math.atan2(vx,vz);let da=ta-P.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));P.g.rotation.y+=da*Math.min(1,dt*12)}
+ animate(P,dt);
+ if(pendingSpot&&Math.hypot(pg.x-pendingSpot.x,pg.z-pendingSpot.z)<2.1){const s=pendingSpot;pendingSpot=null;path=null;s.acts()[0][1]()}
+ // spot vicino
+ let nb=null,bd=2.8;if(!busy)SPOTS.forEach(s=>{const d=Math.hypot(pg.x-s.x,pg.z-s.z);if(d<bd){bd=d;nb=s}});
+ if(nb!==near){near=nb;const a=$('#act');if(near){$('#aName').textContent=near.it;$('#aBtns').innerHTML='';near.acts().forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=l;b.className=i?'ghost':'primary';b.onclick=f;$('#aBtns').append(b)})}a.hidden=!near}
+ if(busy)$('#act').hidden=true;else if(near)$('#act').hidden=false;
+ // npc
+ SPOTS.forEach(s=>{if(!s.p)return;const d=Math.hypot(pg.x-s.x,pg.z-s.z);const ta=d<6?Math.atan2(pg.x-s.x,pg.z-s.z):Math.atan2(-s.x,-s.z);let da=ta-s.p.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));s.p.g.rotation.y+=da*Math.min(1,dt*4);s.p.body.position.y=Math.sin(t*2+s.x)*.02;s.mk.rotation.y=t*2;s.mk.position.y=3.7+Math.sin(t*3)*.1});
+ // passanti
+ if(!busy&&!D){encT-=dt;if(encT<=0&&!wanderers.some(w=>w.chase)){const w=wanderers[Math.random()*wanderers.length|0];w.chase=true;w.bang.visible=true;encT=999}}
+ wanderers.forEach(w=>{const g=w.p.g.position;
+  const still=()=>{w.p.moving=false;animate(w.p,dt)};
+  if(D&&D.wand===w){still();w.p.g.rotation.y=Math.atan2(pg.x-g.x,pg.z-g.z);return}
+  if(w.chase){if(Math.hypot(g.x-pg.x,g.z-pg.z)<1.7){still();w.p.g.rotation.y=Math.atan2(pg.x-g.x,pg.z-g.z);if(!busy){w.bang.visible=false;P.g.rotation.y=Math.atan2(g.x-pg.x,g.z-pg.z);openDialog('incontro',w.o.name,w)}return}
+   w.rp=(w.rp||0)-dt;if(w.rp<=0||!w.path||!w.path.length){w.rp=.7;w.path=findPath(g.x,g.z,pg.x,pg.z)||[]}}
+  else{if(w.wait>0){w.wait-=dt;still();return}
+   if(!w.path||!w.path.length){w.t=WP[Math.random()*WP.length|0];w.path=findPath(g.x,g.z,w.t[0],w.t[1])||[];if(!w.path.length){w.wait=.5;still();return}}}
+  const [tx,tz]=w.path[0];const ex=tx-g.x,ez=tz-g.z,d=Math.hypot(ex,ez);
+  if(d<.2){w.path.shift();if(!w.path.length&&!w.chase){w.wait=1+Math.random()*4}return}
+  const spd=(w.chase?2.8:1.7)*dt;const nx=g.x+ex/d*Math.min(spd,d),nz=g.z+ez/d*Math.min(spd,d);
+  if(!hit(nx,g.z,.2))g.x=nx;if(!hit(g.x,nz,.2))g.z=nz;
+  // anti-blocco: se non avanza per 1,2 s ricalcola il percorso
+  w.sk=(w.sk||0)+dt;if(w.sk>1.2){if(w.lp&&Math.hypot(g.x-w.lp[0],g.z-w.lp[1])<.3){w.path=null;if(!w.chase){const fx=Math.round(g.x-.5)+.5,fz=Math.round(g.z-.5)+.5;if(hit(g.x,g.z,.2)&&!hit(fx,fz,.2)){g.x=fx;g.z=fz}}}w.lp=[g.x,g.z];w.sk=0}
+  w.p.moving=true;let da=Math.atan2(ex,ez)-w.p.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));w.p.g.rotation.y+=da*Math.min(1,dt*10);animate(w.p,dt)});
+ fountainTop.scale.setScalar(1+Math.sin(t*4)*.04);boats.forEach((b,i)=>{b.position.y=-.45+Math.sin(t*1.3+i)*.08;b.rotation.z=Math.sin(t+i)*.05});
+ camT.lerp(pg,Math.min(1,dt*4));cam.position.copy(camT).add(OFF);cam.lookAt(camT)}
+window.__dbg=()=>wanderers.map(w=>[+w.p.g.position.x.toFixed(1),+w.p.g.position.z.toFixed(1),w.chase?1:0]);
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;step(dt,t);R.render(scene,cam);requestAnimationFrame(loop)}
+
+/* ---------- avvio ---------- */
+function makePlayer(){if(P)scene.remove(P.g);P=person({player:1,skin:'#e0ac83',shirt:BASE.shirt,hair:S.g==='o'?'short':'long',hairC:'#3a2a20'});P.g.position.set(-14.5,0,10.5);P.g.rotation.y=Math.PI/2;scene.add(P.g);dress(P);camT.copy(P.g.position)}
+function init(){world();
+ building({x:-15,z:-7,w:5,d:4,h:4,rot:Math.PI/2,wall:'#f2c48d',roof:'#c8553d',sign:'BAR CENTRALE',signBg:'#2f5d50',awn:'#2f5d50'});
+ building({x:0,z:-16,w:5,d:4,h:4.2,wall:'#e9efe4',roof:'#b5513c',sign:'FARMACIA',signBg:'#3f8a5a',extra:g=>{const m=new THREE.MeshStandardMaterial({color:'#3fbf6a',emissive:'#2f9a52',emissiveIntensity:.6});box(.6,.18,.1,m,2.1,2.6,2.08,g);box(.18,.6,.1,m,2.1,2.6,2.08,g)}});
+ building({x:16,z:-9,w:6,d:6,h:7.2,rot:-Math.PI/2,wall:'#d9c7a7',roof:'#9c4a36',sign:'UFFICIO',signBg:'#2c3e63'});
+ building({x:16,z:9,w:5,d:5,h:4.5,rot:-Math.PI/2,wall:'#f4d6d0',roof:'#c8553d',sign:'MODA CHIARA',signBg:'#b84a6a',awn:'#b84a6a'});
+ building({x:8,z:-13,w:2.2,d:2.2,h:9,wall:'#e8c9a0',roof:'#b5513c',roofH:2.6});
+ [[8,-21,0,'#f0b98b',5],[-8,-21,0,'#efe0c2',4],[24,-6,-Math.PI/2,'#e8a87c',5],[24,20,-Math.PI/2,'#f2c48d',4.4],[-24,-6,Math.PI/2,'#e8c9a0',4.6],[-8,22,Math.PI,'#f4d6d0',4]].forEach(([x,z,rot,wall,h])=>building({x,z,w:4,d:4,h,rot,wall,roof:'#c8553d'}));
+ [[-10.5,-10.2],[-10.5,-3.8]].forEach(([x,z])=>{cyl(.5,.5,.06,'#fff8ec',x,.75,z);cyl(.05,.05,.75,'#3a3a3a',x,.38,z);cyl(.04,.04,2.2,'#6b4a32',x,1.1,z);add(new THREE.ConeGeometry(1.3,.6,8),stripes('#2f5d50','#fff8ec'),x,2.3,z);block(x-.5,z-.5,x+.5,z+.5)});
+ stall(-3.5,15.5,'#3f7fb0');stall(3.5,15.5,'#c8553d');
+ house();applyHouse();makeNPCs();makeWanderers();buildGrid();makePlayer();resize();hud();loop()}
+
+/* ---------- intro ---------- */
+const pick=$('.pick');const setPick=g=>pick.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.g===g));
+let chosenG=S.g;setPick(chosenG);
+pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;chosenG=b.dataset.g;setPick(chosenG)});
+if(saved){$('#go').textContent='Continua';$('#reset').hidden=false}
+let armed=false;
+$('#reset').onclick=()=>{if(!armed){armed=true;$('#reset').textContent='Tem certeza? Clique de novo';return}S=fresh();S.g=chosenG;save();applyHouse();makePlayer();hud();$('#go').textContent='Inizia';$('#reset').hidden=true};
+$('#go').onclick=()=>{if(S.g!==chosenG){S.g=chosenG;makePlayer()}save();$('#intro').hidden=true;busy=false;tone(1,.01,'sine',.0001);pickVoice();const hi=S.xp?'Bentornat'+S.g+'!':'Benvenut'+S.g+' a Borgo Sole!';say(hi,.95,true);hud();toast(hi,1)};
+const fontWait=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('600 60px Fredoka'),document.fonts.load('500 40px Fredoka')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+fontWait.catch(()=>{}).then(init);
+}
+</script>
+</body>
+</html>
