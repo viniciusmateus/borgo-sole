@@ -809,11 +809,18 @@ const aiOn=()=>!!(AI.key&&AI.on);
 const aiCache=new Map();let aiEl=null,aiTok=0,aiWarn=false;
 function aiStop(){aiTok++;try{if(aiEl){aiEl.pause();aiEl=null}}catch(e){}}
 async function orFail(r){let m='';try{m=(await r.json()).error.message||''}catch(e){}return new Error('HTTP '+r.status+(m?': '+m:''))}
-async function aiFetchSpeech(t,speed,instr){const body={model:AI.tts,input:t,voice:AI.voice,response_format:'mp3',speed};if(instr)body.instructions="Parla in italiano nativo, con accento italiano naturale e chiaro, come un'insegnante paziente.";
+const aiFmt={};
+function pcmToWav(buf,ct){const rate=+((/rate=(\d+)/.exec(ct)||[])[1])||24000,ch=+((/channels=(\d+)/.exec(ct)||[])[1])||1,n=buf.byteLength,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let k=0;k<t.length;k++)h.setUint8(o+k,t.charCodeAt(k))};
+ w(0,'RIFF');h.setUint32(4,36+n,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,ch,true);h.setUint32(24,rate,true);h.setUint32(28,rate*ch*2,true);h.setUint16(32,ch*2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n,true);return new Blob([h,buf],{type:'audio/wav'})}
+async function aiReq(t,speed,instr,fmt){const body={model:AI.tts,input:t,voice:AI.voice,response_format:fmt};if(speed)body.speed=speed;if(instr)body.instructions="Parla in italiano nativo, con accento italiano naturale e chiaro, come un'insegnante paziente.";
  const r=await fetch(OR+'/audio/speech',{method:'POST',headers:{Authorization:'Bearer '+AI.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!r.ok)throw await orFail(r);return r.blob()}
+ if(!r.ok)throw await orFail(r);const ct=r.headers.get('content-type')||'',buf=await r.arrayBuffer();
+ return(fmt==='pcm'||/pcm/i.test(ct))?pcmToWav(buf,ct):new Blob([buf],{type:ct||'audio/mpeg'})}
+async function aiFetchSpeech(t,speed){let fmt=aiFmt[AI.tts]||'mp3',instr=true,sp=speed;
+ for(let i=0;i<5;i++){try{const b=await aiReq(t,sp,instr,fmt);aiFmt[AI.tts]=fmt;return b}catch(e){const m=e.message;if(!/HTTP 4(00|22)/.test(m))throw e;
+  if(fmt==='mp3'&&/pcm|format/i.test(m)){fmt='pcm';continue}if(sp&&/speed/i.test(m)){sp=0;continue}if(instr){instr=false;continue}if(sp){sp=0;continue}throw e}}throw new Error('falhou')}
 async function aiSay(t,rate){const speed=rate<.8?.75:rate<.92?.9:1,k=[AI.tts,AI.voice,speed,t].join('|');let url=aiCache.get(k);const tok=++aiTok;try{speechSynthesis.cancel()}catch(e){}
- if(!url){let blob;try{blob=await aiFetchSpeech(t,speed,true)}catch(e){if(/HTTP 4(00|22)/.test(e.message))blob=await aiFetchSpeech(t,speed,false);else throw e}url=URL.createObjectURL(blob);aiCache.set(k,url)}
+ if(!url){const blob=await aiFetchSpeech(t,speed);url=URL.createObjectURL(blob);aiCache.set(k,url)}
  if(tok!==aiTok)return;if(aiEl)aiEl.pause();const a=new Audio(url);aiEl=a;await a.play()}
 function say(t,rate=.95,now){if(!aiOn())return sayBrowser(t,rate,now);
  aiSay(t,rate).catch(e=>{if(!aiWarn){aiWarn=true;toast('Voz IA falhou ('+String(e.message).slice(0,100)+'). Usando a voz do navegador.',1,6000)}sayBrowser(t,rate,true)})}
