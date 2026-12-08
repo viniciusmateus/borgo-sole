@@ -158,11 +158,7 @@ button:disabled{cursor:default;opacity:.55}
 <section id="intro" class="modal"><div class="card intro">
   <h1>Borgo Sole</h1>
   <p>Você acabou de se mudar para uma pequena cidade italiana à beira-mar. Converse com os moradores, responda em italiano, treine a pronúncia e ganhe euros para comprar roupas e mobiliar sua casa.</p>
-  <ul class="levels">
-    <li><b>Livello 1</b> · respostas com sugestões e tradução</li>
-    <li><b>Livello 2</b> · opções só em italiano, tradução se pedir</li>
-    <li><b>Livello 3</b> · você responde sozinho, escrevendo ou falando</li>
-  </ul>
+  <ul class="levels"><li><b>Livello 1 e 2</b> · palavras e frases curtas, com tradução nas opções</li><li><b>Livello 3 e 4</b> · só italiano; a tradução aparece se você pedir; algumas falas só em áudio</li><li><b>Livello 5 a 7</b> · você responde escrevendo ou falando, com cada vez menos ajuda</li></ul>
   <p><b>Chi sei?</b> <span class="pt">(Quem é você?)</span></p>
   <div class="pick"><button data-g="o" class="sel">Un ragazzo</button><button data-g="a">Una ragazza</button></div>
   <div class="row"><button id="go" class="primary">Inizia</button><button id="reset" class="ghost" hidden>Ricomincia da zero</button></div>
@@ -176,17 +172,18 @@ button:disabled{cursor:default;opacity:.55}
 {
 const $=s=>document.querySelector(s);
 const KEY='borgosole-v1';
-const fresh=()=>({v2:1,money:10,g:'o',xp:0,owned:{},wear:{},house:{},learned:{},done:{},tr:false,voice:true});
+const fresh=()=>({v2:1,seen:{},money:10,g:'o',xp:0,owned:{},wear:{},house:{},learned:{},done:{},tr:false,voice:true});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.wear?Object.assign(fresh(),s):null}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const saved=load();
 let S=saved||fresh();
 if(!S.v2){S.voice=true;S.v2=1}
+if(!S.seen)S.seen={};
 const G=t=>t.replace(/\{o\}/g,S.g).replace(/\{il\}/g,S.g==='o'?'il':'la');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- livelli ---------- */
-const LV=[{n:1,at:0,name:'Principiante'},{n:2,at:12,name:'Elementare'},{n:3,at:30,name:'Intermedio'},{n:4,at:60,name:'Avanzato'}];
+const LV=[{n:1,at:0,name:'Principiante'},{n:2,at:15,name:'Base'},{n:3,at:40,name:'Elementare'},{n:4,at:75,name:'Pre-intermedio'},{n:5,at:120,name:'Intermedio'},{n:6,at:175,name:'Avanzato'},{n:7,at:240,name:'Maestro'}];
 const lvOf=xp=>LV.filter(l=>xp>=l.at).pop();
 
 /* ---------- contenuti ---------- */
@@ -238,6 +235,126 @@ incontro:{who:'',role:'passante',pay:5,n:2,pool:[
  {it:'Che bella giornata oggi, eh?',pt:'Que dia bonito hoje, né?',o:["Sì, bellissima! C'è un sole stupendo.",'Sì, buonanotte.','No, sono una giornata.'],op:['Sim, lindíssimo! Tem um sol maravilhoso.','Sim, boa noite.','Não, sou um dia.'],tip:'Falar do tempo é a conversa casual mais comum.'},
  {it:'Vuoi venire alla festa del paese stasera?',pt:'Quer vir à festa da cidade hoje à noite?',o:['Che bello! Sì, a che ora?','No, la festa è un pomodoro.','Sì, ieri.'],op:['Que legal! Sim, a que horas?','Não, a festa é um tomate.','Sim, ontem.'],tip:'"A che ora?" = a que horas?'}]}
 };
+
+/* ---------- contenuti extra: livelli di difficoltà d=1..4 ---------- */
+Object.values(SC).forEach(sc=>sc.pool.forEach(x=>{x.d=x.d||3}));
+const rnd=a=>a[Math.random()*a.length|0];
+const Q=(d,it,pt,r,a,b,tip)=>({d,it,pt,o:[r[0],a[0],b[0]],op:[r[1],a[1],b[1]],tip});
+const A=(d,it,pt,ask,r,a,b,tip)=>({d,it,pt,ask,o:[r,a,b],tip});
+SC.mercato.pool.push(
+ Q(1,'Buongiorno!','Bom dia!',['Buongiorno!','Bom dia!'],['Buonanotte!','Boa noite!'],['Arrivederci!','Tchau!'],'"Buongiorno" = bom dia. "Arrivederci" = tchau.'),
+ Q(1,'Ciao! Come stai?','Oi! Tudo bem?',['Bene, grazie!','Bem, obrigado!'],['Sì, ho una mela.','Sim, tenho uma maçã.'],['Prego!','De nada!'],'"Come stai?" = como vai? Responda "Bene, grazie!".'),
+ Q(1,'Desidera?','Deseja algo?',['Una mela, per favore.','Uma maçã, por favor.'],['Arrivederci.','Tchau.'],['Buonanotte.','Boa noite.'],'"Per favore" = por favor.'),
+ Q(1,'Ecco a Lei.','Aqui está.',['Grazie!','Obrigado!'],['Scusi!','Com licença!'],['Buongiorno!','Bom dia!'],'"Grazie" = obrigado.'),
+ Q(2,'Quanti ne vuole?','Quantos o senhor quer?',['Ne vorrei due, per favore.','Eu queria dois, por favor.'],['Ne vorrei bene.','Eu queria bem.'],['Io sono due.','Eu sou dois.'],'"Ne vorrei due" = eu queria dois (deles).'),
+ Q(2,'Sono freschi, sa?','São fresquinhos, sabe?',['Sì, sembrano buonissimi!','Sim, parecem ótimos!'],['Sì, sono un cane.','Sim, sou um cachorro.'],['No, sono fresco io.','Não, eu é que sou fresco.'],'"Sembrano" = parecem. "Buonissimi" = ótimos.'),
+ Q(2,'Questo è tutto?','É tudo?',['Sì, è tutto, grazie.','Sim, é tudo, obrigado.'],['Sì, sono tutto.','Sim, eu sou tudo.'],['No, tutto è buonasera.','Não, tudo é boa noite.'],'"Tutto" = tudo.'),
+ A(2,'Mi dispiace, le pesche sono finite.','Sinto muito, os pêssegos acabaram.','O que aconteceu?','Os pêssegos acabaram','Os pêssegos estão caros','Os pêssegos estão verdes','"Finito" = acabou. "Mi dispiace" = sinto muito.'),
+ Q(4,'Se prende due chili, le faccio uno sconto.','Se levar dois quilos, faço um desconto.',['Va bene, ne prendo due chili, grazie.','Está bem, levo dois quilos, obrigado.'],['Va bene, uno sconto è un chilo.','Está bem, um desconto é um quilo.'],['No, non ho sconti.','Não, não tenho descontos.'],'"Sconto" = desconto. "Prendere" = levar.'),
+ Q(4,'Domani arrivano le fragole fresche, passi pure!','Amanhã chegam morangos frescos, passe por aqui!',['Grazie, domani passerò sicuramente.','Obrigado, amanhã passarei com certeza.'],['Grazie, ieri sono passat{o}.','Obrigado, ontem eu passei.'],['Le fragole sono passate.','Os morangos passaram.'],'"Passerò" = passarei (futuro).'),
+ A(4,'Queste arance sono dolci, ma quelle sono più acide.','Estas laranjas são doces, mas aquelas são mais ácidas.','Qual é a diferença?','Estas são doces e aquelas mais ácidas','Estas são mais caras','Aquelas acabaram','"Dolce" = doce. "Acido" = ácido.')
+);
+SC.bar.pool.push(
+ Q(1,'Buongiorno! Un caffè?','Bom dia! Um café?',['Sì, grazie!','Sim, obrigado!'],['No, io sono caffè.','Não, eu sou café.'],['Arrivederci!','Tchau!'],'"Sì, grazie" aceita. "No, grazie" recusa.'),
+ Q(1,'Ecco il tuo caffè.','Aqui está o seu café.',['Grazie mille!','Muito obrigado!'],['Buonanotte!','Boa noite!'],['Mi chiamo caffè.','Meu nome é café.'],'"Grazie mille" = mil obrigados.'),
+ Q(1,'Come ti chiami?','Como você se chama?',['Mi chiamo Luca.','Meu nome é Luca.'],['Sto bene, grazie.','Estou bem, obrigado.'],['Ho due anni.','Tenho dois anos.'],'"Mi chiamo..." = meu nome é...'),
+ Q(2,'Vuoi dello zucchero?','Quer açúcar?',['No, grazie, lo bevo amaro.','Não, obrigado, tomo sem açúcar.'],['Sì, lo zucchero è nel mare.','Sim, o açúcar está no mar.'],['No, sono zucchero.','Não, eu sou açúcar.'],'"Amaro" = amargo, ou seja, sem açúcar.'),
+ Q(2,'Fa caldo oggi!','Está calor hoje!',['Sì, vorrei una bibita fredda.','Sim, queria uma bebida gelada.'],['Sì, sono un freddo.','Sim, sou um frio.'],['Fa caldo, buonanotte.','Está calor, boa noite.'],'"Fa caldo" = está calor. "Fa freddo" = está frio.'),
+ Q(2,'Hai fame? Abbiamo dei panini.','Está com fome? Temos sanduíches.',['Sì, un panino al prosciutto, per favore.','Sim, um sanduíche de presunto, por favor.'],['Sì, io ho un panino fame.','Sim, eu tenho um sanduíche fome.'],['Il prosciutto è fame.','O presunto é fome.'],'"Prosciutto" = presunto. "Ho fame" = estou com fome.'),
+ Q(4,"Mi dispiace, la macchina del caffè è rotta. Ti preparo un tè?",'Sinto muito, a máquina de café quebrou. Preparo um chá?',["Non c'è problema, un tè va benissimo.",'Sem problema, um chá está ótimo.'],['Sì, la macchina è un tè.','Sim, a máquina é um chá.'],['Sì, rompo la macchina.','Sim, eu quebro a máquina.'],'"Rotta" = quebrada. "Non c\'è problema" = sem problema.'),
+ Q(4,"Ieri sera c'era una festa qui. Sei venut{o}?",'Ontem à noite teve uma festa aqui. Você veio?',['No, ieri sera ero stanc{o} e sono rimast{o} a casa.','Não, ontem à noite eu estava cansado(a) e fiquei em casa.'],['Sì, ieri sera sarò una festa.','Sim, ontem à noite serei uma festa.'],['Sì, vengo ieri sera.','Sim, venho ontem à noite.'],'Passado: "ero" = eu estava, "sono rimasto" = fiquei.'),
+ A(4,'Il locale chiude alle undici, ma la cucina chiude alle dieci.','O bar fecha às onze, mas a cozinha fecha às dez.','O que fecha às dez?','A cozinha','O bar inteiro','A caixa','"Undici" = 11 · "dieci" = 10 · "cucina" = cozinha.')
+);
+SC.aiuto.pool.push(
+ Q(1,'Scusa, parli italiano?','Com licença, você fala italiano?',["Sì, un po'.",'Sim, um pouco.'],['No, io mangio.','Não, eu como.'],['Buonanotte.','Boa noite.'],'"Un po\'" = um pouco.'),
+ Q(1,'Ciao! Tutto bene?','Oi! Tudo bem?',['Sì, tutto bene, grazie!','Sim, tudo bem, obrigado!'],['Prego, prego!','De nada, de nada!'],['Arrivederci!','Tchau!'],'"Tutto bene?" = tudo bem?'),
+ Q(1,'Come posso aiutarti?','Como posso te ajudar?',["Scusa, dov'è il bagno?",'Com licença, onde fica o banheiro?'],['Il bagno è bello.','O banheiro é bonito.'],['Mi chiamo bagno.','Meu nome é banheiro.'],'"Dov\'è...?" = onde fica...?'),
+ A(2,'Il bagno è al primo piano.','O banheiro fica no primeiro andar.','Onde fica o banheiro?','No primeiro andar','No térreo','Na rua','"Primo piano" = 1º andar · "piano terra" = térreo.'),
+ Q(2,'Parlo troppo veloce?','Eu falo rápido demais?',['Sì, può parlare più piano, per favore?','Sim, pode falar mais devagar, por favor?'],['No, io parlo veloce piano.','Não, eu falo rápido devagar.'],['Sì, parlo troppo italiano.','Sim, falo italiano demais.'],'"Più piano" = mais devagar. "Troppo" = demais.'),
+ Q(2,'Hai un numero di telefono?','Você tem número de telefone?',['Sì, certo. Ecco il mio numero.','Sim, claro. Aqui está meu número.'],['No, ho tre numeri.','Não, tenho três números.'],['Il telefono è nel numero.','O telefone está no número.'],'"Ecco" = aqui está.'),
+ Q(4,'Se vuole, la accompagno fino alla stazione: è sulla mia strada.','Se quiser, eu a acompanho até a estação: é no meu caminho.',['Che gentile, grazie! Non vorrei disturbarla.','Que gentil, obrigado! Não gostaria de incomodar.'],['Sì, la stazione è la mia strada.','Sim, a estação é minha rua.'],['No, accompagno la stazione.','Não, acompanho a estação.'],'"Non vorrei disturbarla" = não gostaria de incomodar.'),
+ A(4,"Ha sbagliato strada: la stazione è dall'altra parte della città.",'Você errou o caminho: a estação fica do outro lado da cidade.','O que a Giulia disse?','Que você errou o caminho e a estação fica do outro lado','Que a estação fechou','Que você está perto da estação','"Sbagliare" = errar. "Dall\'altra parte" = do outro lado.'),
+ Q(4,"Mi sono persa anch'io la prima volta che sono venuta qui!",'Eu também me perdi na primeira vez que vim aqui!',["Davvero? Allora non sono l'unic{o}!",'Sério? Então não sou o(a) único(a)!'],['Davvero? Io sono unico ieri!','Sério? Eu sou único ontem!'],['No, la prima volta è ieri.','Não, a primeira vez é ontem.'],'"Perdersi" = se perder.')
+);
+SC.farmacia.pool.push(
+ Q(1,'Buongiorno! Dica pure.','Bom dia! Pode falar.',['Buongiorno! Mi serve una medicina.','Bom dia! Preciso de um remédio.'],['Buonanotte, sono medico.','Boa noite, sou médico.'],['Arrivederci, grazie.','Tchau, obrigado.'],'"Mi serve" = preciso de.'),
+ Q(1,'Come si sente?','Como está se sentindo?',['Non sto molto bene.','Não estou muito bem.'],['Sto una farmacia.','Estou uma farmácia.'],['Sento il medico.','Eu sento o médico.'],'"Non sto bene" = não estou bem.'),
+ Q(1,'Ecco la medicina.','Aqui está o remédio.',['Grazie! Quanto costa?','Obrigado! Quanto custa?'],['Prego, sono la medicina.','De nada, eu sou o remédio.'],['Buongiorno, mamma!','Bom dia, mamãe!'],'"Quanto costa?" = quanto custa?'),
+ Q(2,'Dove le fa male?','Onde lhe dói?',['Mi fa male la gola.','Minha garganta dói.'],['Mi fa male il lunedì.','A segunda me dói.'],['La gola è un medico.','A garganta é um médico.'],'"Mi fa male..." = me dói... "La gola" = garganta.'),
+ Q(2,'Ha allergie a qualche medicina?','Tem alergia a algum remédio?',['No, non ho nessuna allergia.','Não, não tenho nenhuma alergia.'],['Sì, ho due farmacie.','Sim, tenho duas farmácias.'],['Sì, sono una pastiglia.','Sim, sou uma pastilha.'],'"Nessuna" = nenhuma.'),
+ Q(2,'Ha tosse?','Está com tosse?',["Sì, ho un po' di tosse.",'Sim, tenho um pouco de tosse.'],['Sì, ho tosse di pane.','Sim, tenho tosse de pão.'],['No, la tosse è bella.','Não, a tosse é bonita.'],'"Tosse" = tosse.'),
+ A(4,'Se i sintomi non passano entro tre giorni, vada dal medico.','Se os sintomas não passarem em três dias, vá ao médico.','O que fazer se não melhorar?','Ir ao médico depois de 3 dias','Tomar o dobro do remédio','Voltar à farmácia amanhã','"Entro" = dentro de (prazo). "Vada" = vá.'),
+ Q(4,'Questo sciroppo è senza zucchero, va bene per lei?','Este xarope é sem açúcar, serve para o senhor?',['Va benissimo. Quante volte al giorno devo prenderlo?','Está ótimo. Quantas vezes ao dia devo tomá-lo?'],['Va benissimo. Quanti giorni sono sciroppo?','Está ótimo. Quantos dias são xarope?'],['No, prendo lo zucchero ieri.','Não, tomo o açúcar ontem.'],'"Quante volte al giorno?" = quantas vezes ao dia?'),
+ A(4,'Mi dispiace, quel medicinale è finito, ma ne abbiamo uno equivalente.','Sinto muito, aquele remédio acabou, mas temos um equivalente.','O que a Lucia oferece?','Um remédio equivalente','Voltar na semana que vem','Um desconto','"Equivalente" = equivalente. "Finito" = acabou.')
+);
+SC.lavoro.pool.push(
+ Q(1,'Buongiorno!','Bom dia!',['Buongiorno, dottor Bianchi!','Bom dia, doutor Bianchi!'],['Buonanotte, capo!','Boa noite, chefe!'],['Arrivederci, dottore!','Tchau, doutor!'],'No trabalho, "dottore" é um tratamento respeitoso.'),
+ Q(1,'Si accomodi, prego.','Sente-se, por favor.',['Grazie mille.','Muito obrigado.'],['Prego!','De nada!'],['Scusi, sono un tavolo.','Desculpe, sou uma mesa.'],'"Si accomodi" = fique à vontade, sente-se.'),
+ Q(1,'Come si chiama?','Como o senhor se chama?',['Mi chiamo Luca, piacere.','Meu nome é Luca, prazer.'],['Sto bene, piacere.','Estou bem, prazer.'],['Sono le nove.','São nove horas.'],'"Piacere" = prazer em conhecer.'),
+ A(2,'Questa è la sua scrivania.','Esta é a sua mesa de trabalho.','O que o chefe mostrou?','Sua mesa de trabalho','Sua cadeira','A sala de reunião','"Scrivania" = mesa de trabalho.'),
+ Q(2,'Sa usare il computer?','Sabe usar o computador?',['Sì, lo uso ogni giorno.','Sim, uso todo dia.'],['No, il computer usa me.','Não, o computador me usa.'],['Sì, sono un computer.','Sim, sou um computador.'],'"Ogni giorno" = todo dia.'),
+ A(2,'Oggi lavoriamo fino alle cinque.','Hoje trabalhamos até as cinco.','Até que horas hoje?','Até as 5','Até as 3','Até as 9','"Fino alle cinque" = até as cinco.'),
+ Q(4,'Mi piacerebbe un resoconto ogni lunedì mattina. È fattibile?','Eu gostaria de um relatório toda segunda de manhã. É possível?',['Certamente, glielo manderò ogni lunedì.','Certamente, eu o enviarei toda segunda.'],['Certamente, lunedì è un resoconto.','Certamente, segunda é um relatório.'],['No, mando ieri il lunedì.','Não, mando ontem a segunda.'],'"Manderò" = enviarei. "Fattibile" = possível.'),
+ Q(4,'Ci sono stati dei problemi con il cliente: può occuparsene lei?','Houve problemas com o cliente: o senhor pode cuidar disso?',['Certo, me ne occupo subito.','Claro, cuido disso agora mesmo.'],['Certo, il cliente è un problema.','Claro, o cliente é um problema.'],['No, i problemi sono occupati.','Não, os problemas estão ocupados.'],'"Occuparsene" = cuidar disso.'),
+ Q(4,'Complimenti per il lavoro di questa settimana!','Parabéns pelo trabalho desta semana!',['La ringrazio, è stato un piacere.','Agradeço, foi um prazer.'],['La ringrazio, sono stato un lavoro.','Agradeço, fui um trabalho.'],['Prego, a lei la settimana.','De nada, ao senhor a semana.'],'"Complimenti" = parabéns.')
+);
+SC.negozio.pool.push(
+ Q(1,'Buongiorno! Benvenut{o}!','Bom dia! Bem-vindo(a)!',['Buongiorno!','Bom dia!'],['Arrivederci!','Tchau!'],['Grazie, ho fame.','Obrigado, estou com fome.'],'"Benvenuto" = bem-vindo.'),
+ Q(1,'Le piace questa camicia?','Gostou desta camisa?',['Sì, mi piace molto.','Sim, gosto muito.'],['No, io sono camicia.','Não, eu sou camisa.'],['Mi piace la mattina.','Gosto da manhã.'],'"Mi piace" = eu gosto.'),
+ Q(1,'Che colore preferisce?','Que cor prefere?',['Preferisco il blu.','Prefiro o azul.'],['Preferisco il lunedì.','Prefiro a segunda.'],['Il colore è caldo.','A cor é quente.'],'rosso = vermelho · blu = azul · nero = preto.'),
+ A(2,'Questa maglietta costa venti euro.','Esta camiseta custa vinte euros.','Quanto custa a camiseta?','20 euros','12 euros','200 euros','venti = 20 · dodici = 12 · duecento = 200.'),
+ Q(2,'Vuole provarla?','Quer experimentá-la?',["Sì, dov'è il camerino?",'Sim, onde fica o provador?'],['Sì, la provo ieri.','Sim, experimento ontem.'],['No, il camerino è una maglietta.','Não, o provador é uma camiseta.'],'"Camerino" = provador.'),
+ Q(2,'Le va bene la taglia?','O tamanho serve?',["Un po' stretta, ha una taglia più grande?",'Um pouco apertada, tem um tamanho maior?'],['Sì, ho una taglia grande dentro.','Sim, tenho um tamanho grande dentro.'],['No, la taglia è un camerino.','Não, o tamanho é um provador.'],'"Stretta" = apertada. "Più grande" = maior.'),
+ Q(2,'Vuole pagare in contanti o con la carta?','Quer pagar em dinheiro ou no cartão?',['Con la carta, grazie.','No cartão, obrigado.'],['Con il carro, grazie.','Com o carro, obrigado.'],['In contatti, grazie.','Em contatos, obrigado.'],'"Contanti" = dinheiro vivo.'),
+ A(4,'Questo modello è in saldo: oggi ha il trenta per cento di sconto.','Este modelo está em liquidação: hoje tem 30% de desconto.','Qual é o desconto de hoje?','30%','13%','50%','trenta = 30 · tredici = 13 · "saldo" = liquidação.'),
+ Q(4,'Se non le va bene, può sempre cambiarlo entro quindici giorni.','Se não servir, pode sempre trocá-lo em até quinze dias.',['Ottimo, grazie. Mi serve lo scontrino, vero?','Ótimo, obrigado. Preciso do recibo, certo?'],['Ottimo, il cambio è quindici giorni.','Ótimo, a troca é quinze dias.'],['No, non cambio mai il giorno.','Não, nunca troco o dia.'],'"Scontrino" = recibo. "Cambiare" = trocar.'),
+ A(4,'Mi dispiace, quel colore è esaurito, ma lo possiamo ordinare per lei.','Sinto muito, essa cor esgotou, mas podemos encomendá-la para o senhor.','O que a Chiara propõe?','Encomendar a cor','Devolver o dinheiro','Trocar por outra loja','"Esaurito" = esgotado. "Ordinare" = encomendar.')
+);
+SC.incontro.pool.push(
+ Q(1,'Ciao! Come stai?','Oi! Como vai?',['Bene, grazie! E tu?','Bem, obrigado! E você?'],['Sono bene i tre.','Estou bem os três.'],['Arrivederci!','Tchau!'],'"E tu?" = e você?'),
+ Q(1,'Piacere!','Prazer!',['Piacere mio!','O prazer é meu!'],['Buonanotte!','Boa noite!'],['Sono un piacere.','Eu sou um prazer.'],'"Piacere mio" = o prazer é meu.'),
+ Q(1,'Scusa!','Desculpe!',['Non fa niente!','Não tem problema!'],['Mi chiamo niente.','Meu nome é nada.'],['Buonanotte!','Boa noite!'],'"Non fa niente" = não faz mal.'),
+ Q(2,'Di dove sei?','De onde você é?',['Sono brasilian{o}.','Sou brasileiro(a).'],['Sono un brasile.','Sou um brasil.'],['Vengo da ieri.','Venho de ontem.'],'"Sono brasiliano" = sou brasileiro.'),
+ Q(2,'Quanti anni hai?','Quantos anos você tem?',['Ho venticinque anni.','Tenho vinte e cinco anos.'],['Sono venticinque anni.','Sou vinte e cinco anos.'],['Ho venticinque case.','Tenho vinte e cinco casas.'],'Em italiano usa-se "avere": ho 25 anni (eu tenho).'),
+ Q(2,"Parli bene l'italiano!",'Você fala bem italiano!',['Grazie, lo sto imparando!','Obrigado, estou aprendendo!'],['Non è vero, parlo il treno.','Não é verdade, falo o trem.'],['Grazie, sono un italiano!','Obrigado, sou um italiano!'],'"Sto imparando" = estou aprendendo.'),
+ Q(4,'Domani sera facciamo una cena tra amici. Ti va di unirti a noi?','Amanhã à noite vamos jantar entre amigos. Quer se juntar a nós?',['Che bella idea! Volentieri, cosa posso portare?','Que ótima ideia! Com prazer, o que posso levar?'],['Che bella idea! Ieri sera ho unito.','Que ótima ideia! Ontem à noite eu uni.'],['No, la cena mi va domani.','Não, o jantar me vai amanhã.'],'"Ti va di...?" = você quer...?'),
+ Q(4,'Scusa, ma non ti ho già visto da qualche parte?','Desculpe, mas eu já não te vi em algum lugar?',['Forse sì: abito qui vicino, da poco.','Talvez sim: moro aqui perto, há pouco tempo.'],['Sì, ti vedo domani.','Sim, te vejo amanhã.'],['No, sono il tuo parte.','Não, sou a sua parte.'],'"Forse" = talvez. "Da poco" = há pouco tempo.'),
+ A(4,'Io lavoro qui vicino, ma abito in campagna.','Eu trabalho aqui perto, mas moro no campo.','Onde essa pessoa mora?','No campo','Perto daqui','Na praia','"Abito" = moro. "Campagna" = campo.')
+);
+
+/* vocabolario e generatori casuali */
+SC.mercato.voc=[['la mela','a maçã'],['la pera','a pera'],['la pesca','o pêssego'],["l'arancia",'a laranja'],['la fragola','o morango'],["l'uva",'a uva'],['il limone','o limão'],['il pomodoro','o tomate'],['la patata','a batata'],['la cipolla','a cebola'],['la carota','a cenoura'],['il formaggio','o queijo'],['il pane','o pão'],['il latte','o leite'],["l'uovo",'o ovo'],["l'acqua",'a água']];
+SC.bar.voc=[['il caffè','o café'],['il tè','o chá'],['il cornetto','o croissant'],['il succo','o suco'],['la birra','a cerveja'],['il vino','o vinho'],['lo zucchero','o açúcar'],['il bicchiere','o copo'],['il tavolo','a mesa'],['il conto','a conta'],['il gelato','o sorvete'],['il panino','o sanduíche']];
+SC.aiuto.voc=[['a destra','à direita'],['a sinistra','à esquerda'],['dritto','reto'],['la stazione','a estação'],["l'ospedale",'o hospital'],['la banca','o banco'],['la strada','a rua'],['il ponte','a ponte'],['la chiesa','a igreja'],['il bagno','o banheiro'],['vicino','perto'],['lontano','longe']];
+SC.farmacia.voc=[['la testa','a cabeça'],['la gola','a garganta'],['la pancia','a barriga'],['la febbre','a febre'],['la tosse','a tosse'],['il medico','o médico'],['la medicina','o remédio'],['il dolore','a dor'],['la mano','a mão'],['il braccio','o braço']];
+SC.lavoro.voc=[["l'ufficio",'o escritório'],['la riunione','a reunião'],['la scrivania','a mesa de trabalho'],['il computer','o computador'],['il collega','o colega'],['il capo','o chefe'],['lunedì','segunda-feira'],['martedì','terça-feira'],['mercoledì','quarta-feira'],['giovedì','quinta-feira'],['venerdì','sexta-feira'],['la penna','a caneta']];
+SC.negozio.voc=[['la camicia','a camisa'],['i pantaloni','a calça'],['le scarpe','os sapatos'],['la giacca','o casaco'],['il cappello','o chapéu'],['rosso','vermelho'],['blu','azul'],['nero','preto'],['bianco','branco'],['giallo','amarelo'],['la taglia','o tamanho']];
+SC.incontro.voc=[['ciao','oi'],['grazie','obrigado'],['prego','de nada'],['scusi','com licença'],['per favore','por favor'],['buongiorno','bom dia'],['buonasera','boa tarde/noite'],['arrivederci','tchau'],['mi dispiace','sinto muito'],['certo','claro'],["l'amico",'o amigo'],['la casa','a casa']];
+const U20=['zero','uno','due','tre','quattro','cinque','sei','sette','otto','nove','dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove'],T10=['','','venti','trenta','quaranta','cinquanta','sessanta','settanta','ottanta','novanta'];
+function itNum(n){if(n<20)return U20[n];const t=T10[n/10|0],u=n%10;if(!u)return t;return((u===1||u===8)?t.slice(0,-1):t)+(u===3?'tré':U20[u])}
+const uniq=(r,a,k)=>shuffle([...new Set(a)].filter(x=>x!==r)).slice(0,k);
+function vocFwd(sc){const [w,p]=rnd(sc.voc);return{it:w,pt:p,nopt:true,ask:'O que significa esta palavra?',o:[p,...uniq(p,sc.voc.map(x=>x[1]),2)],tip:'"'+w+'" = '+p+'.'}}
+function vocRev(sc){const [w,p]=rnd(sc.voc);return{it:'«'+p+'»',pt:p,rev:true,nosay:true,nopt:true,ask:'Como se diz em italiano? (toque em Ouvir para escutar)',o:[w,...uniq(w,sc.voc.map(x=>x[0]),2)],tip:'Ouça e repita para fixar!'}}
+function priceItem(){const e=2+Math.random()*16|0,c=rnd([0,20,30,50,80]),f=(a,b)=>'€ '+a+','+String(b).padStart(2,'0');const say=c?itNum(e)+' euro e '+itNum(c):itNum(e)+' euro',r=f(e,c);
+ return{it:'Sono '+say+'.',pt:'São '+r.slice(2)+' euros.',ask:'Quanto você precisa pagar?',o:[r,...uniq(r,[f(e+10,c),f(e,c===50?20:50),f(e+1,c),f(e>2?e-1:e+2,c)],2)],tip:itNum(e)+' = '+e+(c?' · '+itNum(c)+' = '+c:'')+'.'}}
+function numItem(){const n=1+Math.random()*19|0,r=String(n);return{it:'Il numero è il '+itNum(n)+'.',pt:'O número é '+n+'.',ask:'Qual é o número?',o:[r,...uniq(r,[n+1,n>1?n-1:n+2,n+10>20?n+2:n+10,n>2?n-2:n+3].map(String),2)],tip:itNum(n)+' = '+n+'.'}}
+function timeItem(){const M=[0,10,15,30,45],H=2+Math.random()*9|0,m=rnd(M),ph=['',' e dieci',' e un quarto',' e mezza',' meno un quarto'][M.indexOf(m)],th=m===45?H-1:H,f=(h,mm)=>h+':'+String(mm).padStart(2,'0'),r=f(th,m);
+ return{it:'Sono le '+itNum(H)+(m?ph:' in punto')+'.',pt:'São '+r+'.',ask:'Que horas são?',o:[r,...uniq(r,[f(th,m===30?15:30),f(th+1,m),f(th,m===10?50:10),f(th>2?th-1:th+2,m)],2)],tip:'"e un quarto" = e quinze · "e mezza" = e meia · "meno un quarto" = quinze para.'}}
+Object.entries(SC).forEach(([k,sc])=>{sc.gen=[{d:1,f:()=>vocFwd(sc)},{d:2,f:()=>vocRev(sc)}];
+ if(['mercato','bar','negozio'].includes(k))sc.gen.push({d:3,f:priceItem});
+ if(['mercato','aiuto','negozio','incontro'].includes(k))sc.gen.push({d:2,f:numItem});
+ if(['aiuto','lavoro','incontro'].includes(k))sc.gen.push({d:3,f:timeItem})});
+const TD={1:[1],2:[1,1,2],3:[2,2,3],4:[2,3,3],5:[3,3,4],6:[3,4,4],7:[4]};
+function pickItem(sc,d,used){
+ const gens=sc.gen.filter(g=>g.d===d||(d===4&&g.d===3));
+ if(gens.length&&Math.random()<(d===1||d===2?.4:.3)){for(let t=0;t<4;t++){const it=rnd(gens).f();if(!used.has(it.it)){it.d=d;used.add(it.it);return it}}}
+ let c=sc.pool.filter(x=>x.d===d&&!used.has(x.it));
+ for(let k=1;k<4&&!c.length;k++)c=sc.pool.filter(x=>(x.d===d+k||x.d===d-k)&&!used.has(x.it));
+ if(!c.length)c=sc.pool.filter(x=>!used.has(x.it));
+ const m=Math.min(...c.map(x=>S.seen[x.it]||0));c=c.filter(x=>(S.seen[x.it]||0)===m);
+ const it=rnd(c);used.add(it.it);return it}
+function pickSteps(sc){const lv=lvOf(S.xp).n,n=lv<=2?3:lv<=5?4:5,used=new Set(),out=[];for(let i=0;i<n;i++)out.push(pickItem(sc,rnd(TD[lv]),used));return out}
+window.__pick=k=>pickSteps(SC[k]);
 
 const CL=[
  {id:'m_rossa',slot:'shirt',it:'la maglietta rossa',pt:'a camiseta vermelha',p:20,c:'#d2483c'},
@@ -536,34 +653,35 @@ $('#bPl').onclick=()=>$('#places').classList.toggle('open');
 $('#bVoice').onclick=()=>{S.voice=!S.voice;save();hud();toast(S.voice?'Voz automática ligada':'Voz automática desligada',1)};
 let tT;function toast(t,info,ms){const e=$('#toast');e.textContent=t;e.className='show'+(info?' info':'');clearTimeout(tT);tT=setTimeout(()=>e.className=info?'info':'',ms||1300)}
 function addMoney(n){if(!n)return;S.money+=n;sfx.coin();toast('+ € '+n);const m=$('#mPill');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');hud();save()}
-function gainXp(){const before=lvOf(S.xp).n;S.xp++;const now=lvOf(S.xp);if(now.n>before)setTimeout(()=>toast(`Livello ${now.n}! ${now.n===2?'Agora as opções vêm sem tradução.':now.n===3?'Agora você responde sozinho!':'Bravissimo!'}`,1),900)}
+const LVMSG={2:'Frases um pouco mais longas.',3:'Respostas só em italiano. O botão Tradução ajuda.',4:'Algumas falas passam a ser só em áudio.',5:'Às vezes você responde escrevendo ou falando.',6:'Quase sempre você responde sozinho.',7:'Nível máximo: respostas difíceis e sem ajuda!'};
+function gainXp(){const before=lvOf(S.xp).n;S.xp++;const now=lvOf(S.xp);if(now.n>before)setTimeout(()=>toast(`Livello ${now.n}! ${LVMSG[now.n]}`,1,3500),900)}
 
 /* ---------- dialogo ---------- */
 let D=null;
 const dE=id=>$('#'+id);
-function openDialog(key,who,wand){const sc=SC[key];const steps=[sc.pool[0],...shuffle(sc.pool.slice(1)).slice(0,sc.n-1)];
+function openDialog(key,who,wand){const sc=SC[key];const steps=pickSteps(sc);
  D={key,sc,who:who||sc.who,steps,i:0,earned:0,perfect:true,wand};busy=true;path=null;$('#act').hidden=true;dE('dlg').hidden=false;dE('dWho').textContent=D.who;dE('dRole').textContent=sc.role;renderStep()}
-function stepMode(st){const lv=lvOf(S.xp).n;if(st.ask)return lv===1?'mc1':'mc';return lv===1?'mc1':lv===2?'mc':'free'}
-function renderStep(){const st=D.steps[D.i];D.tries=0;D.solved=false;D.helped=false;D.mode=stepMode(st);
+function stepMode(st){const lv=lvOf(S.xp).n;if(st.ask||st.rev)return 'mc';if(lv<=2)return 'mc1';if(lv<=4)return 'mc';if(lv===5)return Math.random()<.3?'free':'mc';return 'free'}
+function renderStep(){const st=D.steps[D.i];D.tries=0;D.solved=false;D.helped=false;D.mode=stepMode(st);D.hide=!!(st.ask&&!st.nosay&&!st.rev&&lvOf(S.xp).n>=4&&Math.random()<.45);
  dE('dStep').textContent=`· ${D.i+1}/${D.steps.length}`;dE('dLv').textContent='Livello '+lvOf(S.xp).n;
- dE('dIt').textContent=G(st.it);dE('dPt').textContent=st.pt;dE('dPt').hidden=!(D.mode==='mc1'||S.tr);
- dE('dSay').hidden=false;dE('dTr').hidden=D.mode==='mc1';dE('dTr').textContent=S.tr?'Esconder tradução':'Tradução';
+ dE('dIt').textContent=D.hide?'· · ·  ouça a frase e responda  · · ·':G(st.it);dE('dPt').textContent=st.pt;dE('dPt').hidden=!!st.nopt||D.hide||!(D.mode==='mc1'||S.tr);
+ dE('dSay').hidden=!!st.nosay;dE('dTr').hidden=D.mode==='mc1'||!!st.nopt;dE('dTr').textContent=S.tr?'Esconder tradução':'Tradução';
  dE('dAsk').textContent=st.ask?st.ask:D.mode==='free'?'Responda sozinho em italiano: escreva ou fale.':D.mode==='mc1'?'Escolha a resposta certa (as sugestões têm tradução):':'Escolha a melhor resposta em italiano:';
  dE('dTip').hidden=true;dE('dPron').hidden=true;dE('dNext').hidden=true;dE('dEarn').textContent=D.earned?`Ganho: € ${D.earned}`:'';
  if(D.mode==='free'){dE('dOpts').innerHTML='';dE('dFree').hidden=false;dE('dIn').value='';dE('dIn').disabled=false;dE('dHelp').disabled=false;setTimeout(()=>dE('dIn').focus(),50)}
  else{dE('dFree').hidden=true;showOpts()}
- if(S.voice)say(G(st.it))}
+ if(S.voice&&!st.nosay)say(G(st.it))}
 function showOpts(){const st=D.steps[D.i];const opts=shuffle(st.o.map((t,k)=>({t:G(t),ok:k===0,pt:st.op?st.op[k]:''})));
- dE('dOpts').innerHTML='';opts.forEach(o=>{const row=document.createElement('div');row.className='orow';const b=document.createElement('button');b.className='opt';b.textContent=o.t;if(D.mode==='mc1'&&o.pt){const s=document.createElement('small');s.textContent=o.pt;b.appendChild(s)}b.onclick=()=>{if(!st.ask)say(o.t,.95,true);answer(b,o)};row.append(b);
-  if(!st.ask){const l=document.createElement('button');l.className='say ol';l.textContent='Ouvir';l.setAttribute('aria-label','Ouvir: '+o.t);l.onclick=()=>say(o.t,.9,true);row.append(l)}dE('dOpts').appendChild(row)})}
-function payFor(){const p=D.sc.pay,lv=lvOf(S.xp).n;let v=p+(lv-1)*2;if(D.helped)v=Math.ceil(v/2);if(D.tries)v=Math.ceil(v/2);return v}
+ dE('dOpts').innerHTML='';opts.forEach(o=>{const row=document.createElement('div');row.className='orow';const b=document.createElement('button');b.className='opt';b.textContent=o.t;if(D.mode==='mc1'&&o.pt){const s=document.createElement('small');s.textContent=o.pt;b.appendChild(s)}b.onclick=()=>{if(!st.ask||st.rev)say(o.t,.95,true);answer(b,o)};row.append(b);
+  if(!st.ask||st.rev){const l=document.createElement('button');l.className='say ol';l.textContent='Ouvir';l.setAttribute('aria-label','Ouvir: '+o.t);l.onclick=()=>say(o.t,.9,true);row.append(l)}dE('dOpts').appendChild(row)})}
+function payFor(){const st=D.steps[D.i];let v=Math.round(D.sc.pay*(.6+.25*(st.d||3)));if(D.helped)v=Math.ceil(v/2);if(D.tries)v=Math.ceil(v/2);return Math.max(1,v)}
 function answer(b,o){if(D.solved)return;const st=D.steps[D.i];
  if(o.ok){b&&b.classList.add('ok');dE('dOpts').querySelectorAll('.opt').forEach(x=>x.disabled=true);correct(G(st.o[0]))}
  else{D.tries++;D.perfect=false;b.classList.add('no');b.disabled=true;sfx.no();const t=dE('dTip');t.hidden=false;t.className='tip bad';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Quase! '}),st.tip)}}
 function correct(ans){const st=D.steps[D.i];D.solved=true;sfx.ok();gainXp();const v=payFor();D.earned+=v;addMoney(v);
- const key=st.ask?G(st.it):ans,tr=st.ask?st.pt:(st.op?st.op[0]:'');S.learned[key]=tr;save();hud();
- const t=dE('dTip');t.hidden=false;t.className='tip good';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Giusto! '}),(st.ask?'':`"${ans}"${tr?' = '+tr.replace(/[.!?]$/,''):''}. `)+st.tip);
- if(!st.ask){D.target=ans;dE('dPron').hidden=false;dE('pOut').textContent=MIC_BLOCKED||!SR?(SR?MIC_HELP:'Este navegador não reconhece voz: use o Chrome ou o Edge para treinar a fala. Você ainda pode ouvir a frase.'):'Ouça e repita a frase. Acertando 80% ou mais, você ganha € 2 extra.';D.pronPaid=false;if(D.mode==='free')say(ans)}
+ const key=st.rev?ans:st.ask?G(st.it):ans,tr=(st.rev||st.ask)?st.pt:(st.op?st.op[0]:'');S.learned[key]=tr;S.seen[st.it]=(S.seen[st.it]||0)+1;if(D.hide){D.hide=false;dE('dIt').textContent=G(st.it);dE('dPt').textContent=st.pt;dE('dPt').hidden=false}save();hud();
+ const t=dE('dTip');t.hidden=false;t.className='tip good';t.innerHTML='';t.append(Object.assign(document.createElement('b'),{textContent:'Giusto! '}),(st.ask&&!st.rev?'':`"${ans}"${tr?' = '+tr.replace(/[.!?]$/,''):''}. `)+st.tip);
+ if(!st.ask||st.rev){D.target=ans;dE('dPron').hidden=false;dE('pOut').textContent=MIC_BLOCKED||!SR?(SR?MIC_HELP:'Este navegador não reconhece voz: use o Chrome ou o Edge para treinar a fala. Você ainda pode ouvir a frase.'):'Ouça e repita a frase. Acertando 80% ou mais, você ganha € 2 extra.';D.pronPaid=false;if(D.mode==='free')say(ans)}
  dE('dNext').hidden=false;dE('dNext').textContent=D.i===D.steps.length-1?'Concludi':'Avanti';dE('dNext').focus();dE('dEarn').textContent=`Ganho: € ${D.earned}`}
 function freeCheck(text){if(D.solved||!text.trim())return;const st=D.steps[D.i];const sc=st.o.map(x=>sim(text,G(x)));const good=sc[0];
  if(good>=.62&&good>=Math.max(sc[1],sc[2])){dE('dIn').disabled=true;dE('dHelp').disabled=true;correct(G(st.o[0]));if(good<.95){const t=dE('dTip');t.prepend(Object.assign(document.createElement('div'),{textContent:`Você disse: "${text}". Forma ideal: "${G(st.o[0])}".`}))}}
